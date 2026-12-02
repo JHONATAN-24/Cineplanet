@@ -52,7 +52,7 @@ export default function ClienteDashboard() {
               Gestiona tus reclamos de cobros no reflejados
             </p>
           </div>
-          <Link to="/cliente/nuevo-ticket" className="shrink-0">
+          <Link to="/cliente/libro-reclamaciones" className="shrink-0">
             <Button variante="cta" tamano="md" icono={<PlusCircle size={18} />} fullWidth>
               Reportar cobro no reflejado
             </Button>
@@ -102,7 +102,7 @@ export default function ClienteDashboard() {
                 titulo="Sin reclamos registrados"
                 descripcion="Cuando registres un reclamo aparecerá aquí."
                 accion={
-                  <Link to="/cliente/nuevo-ticket">
+                  <Link to="/cliente/libro-reclamaciones">
                     <Button variante="cta" icono={<PlusCircle size={16} />}>
                       Reportar cobro no reflejado
                     </Button>
@@ -151,7 +151,7 @@ export default function ClienteDashboard() {
             </h2>
             <div className="flex flex-col gap-2">
               {[
-                { label: 'Nuevo reclamo', desc: 'Reportar cobro no reflejado', href: '/cliente/nuevo-ticket', cta: true },
+                { label: 'Nuevo reclamo', desc: 'Reportar cobro no reflejado', href: '/cliente/libro-reclamaciones', cta: true },
                 { label: 'Mis reclamos',  desc: 'Ver historial completo',       href: '/cliente/mis-tickets', cta: false },
                 { label: 'Ayuda / FAQ',   desc: 'Preguntas frecuentes',         href: '/cliente/faq',         cta: false },
               ].map(({ label, desc, href, cta }) => (

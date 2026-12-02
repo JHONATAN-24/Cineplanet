@@ -1,5 +1,5 @@
 // ============================================================
-// Enrutador principal de la aplicación
+// Enrutador principal — roles: cliente | responsable_sede | administrador
 // ============================================================
 import { Routes, Route, Navigate } from 'react-router-dom';
 import RutaProtegida from './RutaProtegida';
@@ -8,42 +8,46 @@ import { useAuth } from '../context/AuthContext';
 // Auth
 import LoginPage from '../pages/auth/LoginPage';
 
-// Cliente
-import ClienteLayout from '../pages/cliente/ClienteLayout';
-import ClienteDashboard from '../pages/cliente/ClienteDashboard';
-import NuevoTicketPage from '../pages/cliente/NuevoTicketPage';
-import MisTicketsPage from '../pages/cliente/MisTicketsPage';
+// ── Cliente ──────────────────────────────────────────────────
+import ClienteLayout        from '../pages/cliente/ClienteLayout';
+import ClienteDashboard     from '../pages/cliente/ClienteDashboard';
+import NuevoTicketPage      from '../pages/cliente/NuevoTicketPage';
+import MisTicketsPage       from '../pages/cliente/MisTicketsPage';
 import DetalleTicketClientePage from '../pages/cliente/DetalleTicketClientePage';
-import FaqPage from '../pages/cliente/FaqPage';
-import MiPerfilPage from '../pages/cliente/MiPerfilPage';
+import FaqPage              from '../pages/cliente/FaqPage';
+import MiPerfilPage         from '../pages/cliente/MiPerfilPage';
+import LibroReclamacionesPage   from '../pages/cliente/LibroReclamacionesPage';
+import MisReclamacionesPage     from '../pages/cliente/MisReclamacionesPage';
+import DetalleReclamoClientePage from '../pages/cliente/DetalleReclamoClientePage';
 
-// Operador
-import OperadorLayout from '../pages/operador/OperadorLayout';
-import BandejaPage from '../pages/operador/BandejaPage';
-import DetalleTicketOpsPage from '../pages/operador/DetalleTicketOpsPage';
+// ── Responsable de sede ───────────────────────────────────────
+import SedeLayout           from '../pages/sede/SedeLayout';
+import MiSedePage           from '../pages/sede/MiSedePage';
+import PersonalPage         from '../pages/sede/PersonalPage';
+import ReclamosPage         from '../pages/sede/ReclamosPage';
+import DetalleReclamoSedePage from '../pages/sede/DetalleReclamoSedePage';
 
-// Admin
-import AdminLayout from '../pages/admin/AdminLayout';
-import DashboardPage from '../pages/admin/DashboardPage';
-import UsuariosPage from '../pages/admin/UsuariosPage';
-import MotorConfigPage from '../pages/admin/MotorConfigPage';
+// ── Admin ─────────────────────────────────────────
+import AdminLayout          from '../pages/admin/AdminLayout';
+import DashboardPage        from '../pages/admin/DashboardPage';
+import SedesPage            from '../pages/admin/SedesPage';
+import ReclamosGlobalPage   from '../pages/admin/ReclamosGlobalPage';
+import UsuariosPage         from '../pages/admin/UsuariosPage';
 
 export default function AppRouter() {
   const { sesion, cargando } = useAuth();
   if (cargando) return null;
 
-  const rutaInicio = () => {
+  const rutaInicio = (): string => {
     if (!sesion) return '/login';
-    if (sesion.usuario.rol === 'cliente')  return '/cliente';
-    if (sesion.usuario.rol === 'operador') return '/operador';
+    if (sesion.usuario.rol === 'cliente')          return '/cliente';
+    if (sesion.usuario.rol === 'responsable_sede') return '/sede';
     return '/admin';
   };
 
   return (
     <Routes>
       <Route path="/" element={<Navigate to={rutaInicio()} replace />} />
-
-      {/* ── Autenticación ───────────────────────────────── */}
       <Route path="/login" element={<LoginPage />} />
 
       {/* ── Cliente ─────────────────────────────────────── */}
@@ -55,43 +59,47 @@ export default function AppRouter() {
           </RutaProtegida>
         }
       >
-        <Route index element={<ClienteDashboard />} />
-        <Route path="nuevo-ticket"      element={<NuevoTicketPage />} />
-        <Route path="mis-tickets"       element={<MisTicketsPage />} />
-        <Route path="mis-tickets/:id"   element={<DetalleTicketClientePage />} />
-        <Route path="faq"               element={<FaqPage />} />
-        <Route path="perfil"            element={<MiPerfilPage />} />
+        <Route index                        element={<ClienteDashboard />} />
+        <Route path="nuevo-ticket"          element={<NuevoTicketPage />} />
+        <Route path="mis-tickets"           element={<MisTicketsPage />} />
+        <Route path="mis-tickets/:id"       element={<DetalleTicketClientePage />} />
+        <Route path="faq"                   element={<FaqPage />} />
+        <Route path="perfil"                element={<MiPerfilPage />} />
+        <Route path="libro-reclamaciones"   element={<LibroReclamacionesPage />} />
+        <Route path="mis-reclamaciones"     element={<MisReclamacionesPage />} />
+        <Route path="mis-reclamaciones/:id" element={<DetalleReclamoClientePage />} />
       </Route>
 
-      {/* ── Operador ─────────────────────────────────────── */}
+      {/* ── Responsable de sede ──────────────────────────── */}
       <Route
-        path="/operador"
+        path="/sede"
         element={
-          <RutaProtegida roles={['operador', 'admin']}>
-            <OperadorLayout />
+          <RutaProtegida roles={['responsable_sede']}>
+            <SedeLayout />
           </RutaProtegida>
         }
       >
-        <Route index element={<BandejaPage />} />
-        <Route path="ticket/:id" element={<DetalleTicketOpsPage />} />
-        <Route path="perfil"     element={<MiPerfilPage />} />
+        <Route index               element={<MiSedePage />} />
+        <Route path="personal"     element={<PersonalPage />} />
+        <Route path="reclamos"     element={<ReclamosPage />} />
+        <Route path="reclamos/:id" element={<DetalleReclamoSedePage />} />
+        <Route path="perfil"       element={<MiPerfilPage />} />
       </Route>
 
-      {/* ── Admin ────────────────────────────────────────── */}
+      {/* ── Admin ─────────────────────────────────────────── */}
       <Route
         path="/admin"
         element={
-          <RutaProtegida roles={['admin']}>
+          <RutaProtegida roles={['administrador']}>
             <AdminLayout />
           </RutaProtegida>
         }
       >
-        <Route index element={<DashboardPage />} />
-        <Route path="usuarios"   element={<UsuariosPage />} />
-        <Route path="motor"      element={<MotorConfigPage />} />
-        <Route path="bandeja"    element={<BandejaPage />} />
-        <Route path="bandeja/:id" element={<DetalleTicketOpsPage />} />
-        <Route path="perfil"     element={<MiPerfilPage />} />
+        <Route index                   element={<DashboardPage />} />
+        <Route path="sedes"            element={<SedesPage />} />
+        <Route path="reclamos"         element={<ReclamosGlobalPage />} />
+        <Route path="usuarios"         element={<UsuariosPage />} />
+        <Route path="perfil"           element={<MiPerfilPage />} />
       </Route>
 
       {/* 404 */}

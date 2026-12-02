@@ -1,5 +1,5 @@
 // ============================================================
-// Componente de ruta protegida por rol
+// Ruta protegida por rol
 // ============================================================
 import { Navigate, useLocation } from 'react-router-dom';
 import type { ReactNode } from 'react';
@@ -9,7 +9,7 @@ import Spinner from '../components/ui/Spinner';
 
 interface Props {
   children: ReactNode;
-  roles?: Rol[]; // Si no se especifica, solo requiere autenticación
+  roles?: Rol[];
 }
 
 export default function RutaProtegida({ children, roles }: Props) {
@@ -29,10 +29,10 @@ export default function RutaProtegida({ children, roles }: Props) {
   }
 
   if (roles && rol && !roles.includes(rol)) {
-    // Redirigir según el rol real del usuario autenticado
-    if (rol === 'cliente') return <Navigate to="/cliente" replace />;
-    if (rol === 'operador') return <Navigate to="/operador" replace />;
-    if (rol === 'admin') return <Navigate to="/admin" replace />;
+    // Redirigir a la ruta propia del rol real
+    if (rol === 'cliente')          return <Navigate to="/cliente"  replace />;
+    if (rol === 'responsable_sede') return <Navigate to="/sede"     replace />;
+    if (rol === 'administrador')    return <Navigate to="/admin"    replace />;
     return <Navigate to="/login" replace />;
   }
 

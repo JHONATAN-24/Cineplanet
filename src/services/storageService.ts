@@ -3,12 +3,19 @@
 // ============================================================
 
 export const KEYS = {
-  usuarios: 'cp_usuarios',
-  tickets: 'cp_tickets',
-  faqs: 'cp_faqs',
-  reglas: 'cp_reglas_motor',
-  sesion: 'cp_sesion',
-  seeded: 'cp_seeded',
+  usuarios:         'cp_usuarios',
+  tickets:          'cp_tickets',
+  faqs:             'cp_faqs',
+  reglas:           'cp_reglas_motor',
+  sesion:           'cp_sesion',
+  seeded:           'cp_seeded',
+  // Nuevas claves
+  sedes:            'cp_sedes',
+  trabajadores:     'cp_trabajadores',
+  reclamos:         'cp_reclamos',
+  configPlazos:     'cp_config_plazos',
+  contadorReclamos: 'cp_contador_reclamos',
+  verificaciones:   'cp_verificaciones',
 } as const;
 
 /** Leer un valor tipado de localStorage */

@@ -1,12 +1,12 @@
 # Cineplanet ServiceDesk
 
-> Mesa de Servicios ITIL 4 para gestionar transacciones fallidas en la venta digital de entradas y combos de Cineplanet (Cineplex S.A., Perú).
+> Mesa de Servicios ITIL 4 + Libro de Reclamaciones Virtual — Cineplex S.A. / Cineplanet (Perú)
 
 ---
 
 ## Descripción del problema
 
-El cliente paga con tarjeta, el dinero se debita, pero no se emite la entrada digital ni el código QR. El reclamo se atendía manualmente con:
+El cliente paga con tarjeta, el dinero se debita, pero no se emite la entrada digital ni el código QR. El reclamo se atendía manualmente con altos tiempos de resolución. Esta plataforma incluye además el Libro de Reclamaciones Virtual con cumplimiento legal (Ley N° 29571).
 
 | Indicador | Antes | Meta |
 |---|---|---|
@@ -24,76 +24,91 @@ El cliente paga con tarjeta, el dinero se debita, pero no se emite la entrada di
 | **Vite + React 18 + TypeScript** | Framework y bundler |
 | **React Router v6** | Enrutamiento con rutas protegidas por rol |
 | **Tailwind CSS v3** | Estilos con paleta Cineplanet en `tailwind.config.js` |
-| **Recharts** | 6 gráficos del dashboard ejecutivo |
+| **Recharts** | Gráficos del dashboard ejecutivo |
 | **Lucide React** | Iconografía |
 | **react-hook-form + Zod** | Formularios con validación en español |
 | **Context API + useReducer** | Estado global (Auth, Tickets, Toast) |
-| **localStorage** | Persistencia de datos simulados (seed de 40 tickets) |
+| **localStorage** | Persistencia de datos simulados (seed completo) |
 
 ---
 
 ## Instalación y arranque
 
 ```bash
-# 1. Instalar dependencias
 npm install
-
-# 2. Arrancar el servidor de desarrollo
 npm run dev
-
-# 3. Abrir en el navegador
-http://localhost:5173
+# → http://localhost:5173
 ```
 
 ---
 
-## Usuarios demo
+## Usuarios demo (contraseña: 123456)
 
-| Correo | Contraseña | Rol | Acceso |
-|---|---|---|---|
-| `cliente@demo.com` | `123456` | Cliente Final | Portal de autoservicio → `/cliente` |
-| `operador@demo.com` | `123456` | Operador Nivel 1 | Bandeja de tickets → `/operador` |
-| `admin@demo.com` | `123456` | Administrador L2 | Dashboard ejecutivo → `/admin` |
+| Correo | Rol | Acceso |
+|---|---|---|
+| `cliente@demo.com` | Cliente Final | `/cliente` |
+| `sede@demo.com` | Responsable de sede (San Miguel) | `/sede` |
+| `admin@demo.com` | Administrador | `/admin` |
 
-Los usuarios aparecen como accesos rápidos en la pantalla de login.
+> **Si los roles no cargan correctamente:** el sistema detecta automáticamente el seed desactualizado y lo recarga al arrancar. Si persiste, abre el Administrador → Configuración → "Restablecer datos demo".
 
 ---
 
-## Módulos implementados
+## Roles y permisos
 
-### Módulo 1 — Portal de Autoservicio (Cliente)
-- **Dashboard del cliente** con resumen de tickets activos y resueltos.
-- **Formulario de registro de incidencia** con validaciones Zod en español: nombre, DNI (8 dígitos), correo, teléfono (9 dígitos, inicia en 9), sede (34 opciones), película, fecha/hora de la función, monto, últimos 4 dígitos de la tarjeta (tokenización), pasarela, número de operación y descripción.
-- **Deflexión de tickets**: mientras el usuario escribe la descripción, el sistema sugiere artículos FAQ relacionados.
-- **Seguimiento con stepper visual** mostrando cada cambio de estado con fecha/hora y autor.
-- **Encuesta CSAT** de 1 a 5 estrellas con comentario opcional al cerrarse el ticket.
-- **Base de conocimiento/FAQ** con buscador en tiempo real, 4 categorías y acordeones accesibles.
+| Rol | Rutas | Acciones |
+|---|---|---|
+| `cliente` | `/cliente/*` | Portal de autoservicio, tickets, reclamos, FAQ |
+| `responsable_sede` | `/sede/*` | Ve solo su sede: personal y reclamos/quejas |
+| `administrador` | `/admin/*` | Dashboard global, sedes, reclamos, usuarios, configuración |
 
-### Módulo 2 — Panel de Gestión (Operador L1 / Admin L2)
-- **Bandeja de tickets** con filtros por estado, prioridad, pasarela y fechas; búsqueda de texto; paginación.
-- **Semáforo de SLA** por ticket (verde / naranja / rojo).
-- **Detalle del ticket**: datos del cliente, transacción, resultado de la conciliación, stepper de historial.
-- **Acciones del operador**: cambiar estado con comentario (modal de confirmación), agregar notas internas.
-- **Log de auditoría** colapsable con toda la trazabilidad (quién hizo qué y cuándo).
+---
 
-### Módulo 3 — Motor de Conciliación Automática
-- Al registrar un ticket, pasa automáticamente a *En Validación* y el motor consulta a la pasarela (delay de 3–8 s).
-- Resultados ponderados simulados: ~90% conciliación (QR emitido) · ~5% reembolso · ~5% revisión manual.
-- **Overlay de animación en vivo** con barra de progreso y mensajes de estado.
-- Vista de administración para configurar: umbral de reembolso, timeout, probabilidades.
-- Cálculo del MTTR de cada ticket en minutos.
+## Módulos
 
-### Módulo 4 — Dashboard Ejecutivo (Admin L2)
-- **5 tarjetas KPI** con meta vs. valor actual e indicador de cumplimiento.
-- **6 gráficos Recharts** con paleta Cineplanet:
-  1. Línea de MTTR por semana
-  2. Barras de volumen de tickets por día
-  3. Barras horizontales de tickets por estado
-  4. Dona de distribución por pasarela (Niubiz / Izipay)
-  5. Línea de CSAT mensual
-  6. Barras comparativas antes vs. después
-- **Barras de cumplimiento de SLA** con colores semáforo.
-- **Exportar CSV** con todos los tickets (compatible con Excel, con BOM UTF-8).
+### Módulo 1 — Portal del Cliente
+- Dashboard con resumen de tickets y acceso rápido
+- **Reportar cobro no reflejado**: formulario con validaciones, conciliación automática (3–8 s), animación en vivo, QR emitido o reembolso
+- Seguimiento de tickets con stepper visual
+- Encuesta CSAT al cierre
+- **Reportar cobro** (Libro de Reclamaciones Virtual): formulario con cascada departamento→ciudad→cine, adjunto de evidencia, consentimiento LOPD, constancia con número correlativo (LR-YYYY-000001), imprimible vía `@media print`
+- Mis reclamaciones: lista con cuenta regresiva del plazo legal
+- Base de Conocimiento / FAQ
+
+### Módulo 2 — Panel del Responsable de Sede
+- **Mi sede**: resumen con KPIs y gráficos Recharts
+- **Personal**: tabla/cards del personal, solo lectura (funciones: Limpieza, Cajero/a, Portero/a, Dependiente de confitería, Colaborador multifuncional)
+- **Reclamos y quejas**: bandeja con semáforo de plazo (RF-15), detalle, notas internas, respuesta formal RF-16 con modal, trazabilidad completa
+- DNI y correo enmascarados (RNF-07)
+
+### Módulo 3 — Panel del Administrador
+- **Dashboard ejecutivo**: 10 KPIs (5 tickets + 5 reclamos), 6 gráficos Recharts, ranking de sedes, motivos frecuentes
+- **Sedes**: búsqueda de sede, ficha con personal + reclamos + resumen colapsables
+- **Reclamos**: vista global de todas las sedes, filtros, exportar CSV (RF-23)
+- **Gestión de usuarios**: solo crea Responsables de sede con sedeId obligatorio; aviso si la sede ya tiene responsable activo
+- **Salud del formulario**: verificación automática cada 30 s, historial, botón "Simular caída" (RNF-06, RF-20)
+- **Configuración**: plazos de respuesta configurables (⚠ POR VERIFICAR en la norma vigente) + restablecer datos demo
+
+### Conciliación automática (interna, sin UI de configuración)
+- Al crear un ticket pasa a "En Validación" y el motor consulta la pasarela simulada
+- ~90% conciliado (QR emitido) · ~5% reembolso · ~5% revisión manual
+- Motor interno mantenido en `conciliationService.ts`, sin pantalla de configuración
+
+---
+
+## Datos de demostración (seed v3)
+
+| Dato | Cantidad |
+|---|---|
+| Tickets de cobros no reflejados | 40 |
+| Sedes reales de Cineplanet | 8 (Lima, Callao, Arequipa, Cusco, Trujillo, Piura, Chiclayo) |
+| Trabajadores por sede | 8–15 (88 en total) |
+| Reclamos/quejas | 30 distribuidos en las 8 sedes |
+| Usuarios demo | 3 (cliente, sede, admin) |
+| Artículos FAQ | 15 |
+| Películas ficticias | 20 |
+
+Para restablecer: **Admin → Configuración → Restablecer datos demo**.
 
 ---
 
@@ -101,59 +116,47 @@ Los usuarios aparecen como accesos rápidos en la pantalla de login.
 
 ```
 src/
-├── assets/
+├── assets/            logo.jpg
 ├── components/
-│   ├── layout/     # Navbar, Sidebar, LogoCineplanet, DecorativeBanner
-│   ├── tickets/    # ConciliacionAnimacion, TicketStepper, EncuestaCsat
-│   └── ui/         # Button, Badge, Modal, Toast, Spinner, Skeleton, Input, KpiCard, EmptyState
-├── context/        # AuthContext, TicketsContext, ToastContext
-├── data/           # mockData, peliculas, sedes
+│   ├── layout/        Navbar, Sidebar, Topbar, UserMenu, LogoCineplanet, DecorativeBanner
+│   ├── tickets/       ConciliacionAnimacion, EncuestaCsat, TicketStepper
+│   └── ui/            Button, Badge, Modal, Toast, Spinner, Skeleton, Input, KpiCard, EmptyState
+├── context/           AuthContext, TicketsContext, ToastContext, LayoutContext
+├── data/              mockData, peliculas, sedes, sedesCatalogo, reclamosMock
 ├── pages/
-│   ├── auth/       # LoginPage
-│   ├── cliente/    # Dashboard, NuevoTicket, MisTickets, DetalleTicket, FAQ
-│   ├── operador/   # Layout, Bandeja, DetalleTicketOps
-│   └── admin/      # Layout, Dashboard, Usuarios, MotorConfig
-├── routes/         # AppRouter, RutaProtegida
-├── services/       # authService, ticketService, conciliationService, kpiService, faqService, usuarioService, storageService, seedService
-├── types/          # index.ts (todas las interfaces)
-└── utils/          # delay, format, sla, exportCsv, validators
+│   ├── admin/         AdminLayout, DashboardPage, SedesPage, ReclamosGlobalPage,
+│   │                  UsuariosPage, SaludFormularioPage, ConfiguracionPage
+│   ├── auth/          LoginPage
+│   ├── cliente/       ClienteLayout, ClienteDashboard, NuevoTicketPage, MisTicketsPage,
+│   │                  DetalleTicketClientePage, FaqPage, MiPerfilPage,
+│   │                  LibroReclamacionesPage, MisReclamacionesPage, DetalleReclamoClientePage
+│   └── sede/          SedeLayout, MiSedePage, PersonalPage, ReclamosPage,
+│                      DetalleReclamoSedePage
+├── routes/            AppRouter, RutaProtegida
+├── services/          authService, ticketService, conciliationService, kpiService,
+│                      faqService, reclamoService, sedeService, saludService,
+│                      usuarioService, storageService, seedService
+├── types/             index.ts (todas las interfaces)
+└── utils/             delay, format, sla, plazo, exportCsv, validators
 ```
-
----
-
-## Datos de demostración
-
-El seed se carga automáticamente en `localStorage` la primera vez. Incluye:
-- **40 tickets** con estados, prioridades, pasarelas y fechas variados.
-- **3 usuarios** demo (cliente, operador, admin).
-- **15 artículos FAQ** en 4 categorías.
-- **34 sedes** de Cineplanet (Lima y provincias).
-- **20 películas** ficticias.
-
-Para restablecer los datos originales, ir a **Admin → Motor de Conciliación → "Restablecer datos demo"**.
-
----
-
-## Accesibilidad
-
-- Etiquetas `<label>` en todos los campos de formulario.
-- Atributos `aria-label`, `aria-expanded`, `aria-current`, `role="alert"`, `aria-live="polite"`.
-- Contraste texto/fondo verifica WCAG AA en la paleta Cineplanet.
-- Navegación completa por teclado (focus rings visibles).
-- Semántica HTML correcta (`<nav>`, `<main>`, `<header>`, `<table>`, `<ol>`).
 
 ---
 
 ## Preparación para backend real
 
-La capa `src/services/` expone funciones `async` con delays artificiales. Para conectar a un backend real:
-
-1. Reemplazar el cuerpo de cada función en `services/` por llamadas `fetch`/`axios` a la API correspondiente.
-2. Eliminar la dependencia de `storageService.ts` para las operaciones de escritura.
-3. Mantener las mismas firmas de función — el resto del frontend no requiere cambios.
+Cada función en `src/services/` es `async` con delay artificial. Para conectar a una API real:
+1. Reemplazar el cuerpo de las funciones por llamadas `fetch`/`axios`
+2. Eliminar la dependencia de `storageService.ts` en escrituras
+3. Las firmas de función no cambian — el resto del frontend no requiere modificaciones
 
 ---
 
-## Licencia
+## Notas legales
 
-Proyecto de demostración — Cineplex S.A. / Cineplanet. Solo uso educativo e interno.
+- **Libro de Reclamaciones**: implementado según Ley N° 29571 (Código de Protección y Defensa del Consumidor del Perú). El plazo de respuesta de 15 días hábiles está marcado como **POR VERIFICAR** en la norma vigente.
+- **Protección de datos**: consentimiento obligatorio, DNI y correo enmascarados en vistas de gestión (RNF-07, Ley N° 29733).
+- **Datos del proveedor (RUC, domicilio)**: marcados como **POR CONFIRMAR** — deben completarse con los datos reales de Cineplex S.A. antes de producción.
+
+---
+
+Proyecto de demostración — solo uso educativo e interno.

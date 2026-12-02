@@ -41,6 +41,12 @@ export async function obtenerKpis(): Promise<KpiData> {
     csat: +csat.toFixed(1),
     conciliacionAutomatica: +conciliacionAutomatica.toFixed(1),
     deflexionAutoservicio: 38.5,
+    // KPIs de reclamos — se calculan en reclamoService y se combinan en el dashboard
+    totalReclamos: 0,
+    reclamosPorVencer: 0,
+    pctRespondidosEnPlazo: 0,
+    pctSolucionados: 0,
+    tiempoPromedioRespuestaHoras: 0,
   };
 }
 

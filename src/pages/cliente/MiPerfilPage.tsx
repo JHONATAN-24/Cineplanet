@@ -23,9 +23,9 @@ import { formatearFecha } from '../../utils/format';
 
 // Badge de rol con colores del sistema
 const ROL_INFO: Record<string, { label: string; clase: string }> = {
-  cliente:  { label: 'Cliente Final',      clase: 'bg-primary/10 text-primary border-primary/20' },
-  operador: { label: 'Operador Nivel 1',    clase: 'bg-teal-50 text-accent-teal border-accent-teal/30' },
-  admin:    { label: 'Administrador L2',    clase: 'bg-amber-50 text-accent-orange border-accent-orange/30' },
+  cliente:          { label: 'Cliente Final',       clase: 'bg-primary/10 text-primary border-primary/20' },
+  responsable_sede: { label: 'Responsable de sede', clase: 'bg-teal-50 text-accent-teal border-accent-teal/30' },
+  administrador:    { label: 'Administrador',        clase: 'bg-amber-50 text-accent-orange border-accent-orange/30' },
 };
 
 function iniciales(nombre: string): string {
@@ -108,7 +108,7 @@ export default function MiPerfilPage() {
   if (!usuario) return null;
 
   // Ruta de retorno según rol
-  const rutaAtras = usuario.rol === 'admin' ? '/admin' : usuario.rol === 'operador' ? '/operador' : '/cliente';
+  const rutaAtras = usuario.rol === 'administrador' ? '/admin' : usuario.rol === 'responsable_sede' ? '/sede' : '/cliente';
 
   return (
     <div className="max-w-2xl mx-auto animate-fade-in px-0">

@@ -1,24 +1,168 @@
 // ============================================================
-// Tipos y interfaces del dominio — Cineplanet ServiceDesk
+// Tipos e interfaces del dominio — Cineplanet ServiceDesk
 // ============================================================
 
-// ── Roles ────────────────────────────────────────────────────
-export type Rol = 'cliente' | 'operador' | 'admin';
+// ── Roles ─────────────────────────────────────────────────────
+export type Rol = 'cliente' | 'responsable_sede' | 'administrador';
 
-// ── Usuario ──────────────────────────────────────────────────
+// ── Usuario ───────────────────────────────────────────────────
 export interface Usuario {
   id: string;
   nombre: string;
   correo: string;
-  passwordHash: string; // contraseña en texto plano para demo
+  passwordHash: string;
   rol: Rol;
   activo: boolean;
   fechaCreacion: string; // ISO 8601
-  telefono?: string;     // opcional — se rellena desde Mi perfil
+  telefono?: string;
+  sedeId?: string;       // obligatorio para responsable_sede
   avatar?: string;
 }
 
-// ── Estado del ticket ─────────────────────────────────────────
+// ── Sede ──────────────────────────────────────────────────────
+export interface Sede {
+  id: string;
+  nombre: string;              // nombre comercial del cine
+  departamento: string;
+  ciudad: string;
+  direccionReferencial: string;
+  correoResponsable: string;
+  activo: boolean;
+}
+
+// ── Proveedor (Cineplex S.A.) ─────────────────────────────────
+export interface DatosProveedor {
+  razonSocial: string;         // "Cineplex S.A."
+  nombreComercial: string;     // "Cineplanet"
+  ruc: string;                 // "POR CONFIRMAR"
+  domicilio: string;           // "POR CONFIRMAR"
+}
+
+// ── Función de trabajador (enum) ──────────────────────────────
+export type FuncionTrabajador =
+  | 'Limpieza'
+  | 'Cajero/a'
+  | 'Portero/a'
+  | 'Dependiente de confitería'
+  | 'Colaborador multifuncional';
+
+// ── Trabajador ────────────────────────────────────────────────
+export interface Trabajador {
+  id: string;
+  sedeId: string;
+  nombreCompleto: string;
+  dni: string;
+  funcion: FuncionTrabajador;
+  turno: 'Mañana' | 'Tarde' | 'Noche' | 'Rotativo';
+  activo: boolean;
+}
+
+// ── Motivo de reclamo ─────────────────────────────────────────
+export interface MotivoReclamo {
+  id: string;
+  descripcion: string;
+}
+
+// ── Estado del reclamo ────────────────────────────────────────
+export type EstadoReclamo =
+  | 'Registrado'
+  | 'En atención'
+  | 'Respondido'
+  | 'Cerrado';
+
+export type ResultadoReclamo = 'Resuelto' | 'No resuelto' | 'Pendiente';
+
+// ── Evidencia adjunta ─────────────────────────────────────────
+export interface EvidenciaAdjunta {
+  nombre: string;
+  tipo: string;        // MIME type
+  tamanoBytes: number;
+  vistaPrevia?: string; // base64 o URL object
+}
+
+// ── Consumidor en el reclamo ──────────────────────────────────
+export interface ConsumidorReclamo {
+  nombreCompleto: string;
+  tipoDocumento: 'DNI' | 'CE';
+  numeroDocumento: string;
+  correo: string;
+  telefono: string;
+  direccion?: string;
+  esRepresentanteDesMenor?: boolean;
+}
+
+// ── Respuesta formal ─────────────────────────────────────────
+export interface RespuestaReclamo {
+  id: string;
+  reclamoId: string;
+  texto: string;
+  resultado: 'Resuelto' | 'No resuelto';
+  accionesTomadas: string;
+  fecha: string;
+  usuarioId: string;
+  usuarioNombre: string;
+}
+
+// ── Entrada del historial del reclamo ─────────────────────────
+export interface HistorialReclamo {
+  id: string;
+  reclamoId: string;
+  estadoAnterior?: EstadoReclamo;
+  estadoNuevo: EstadoReclamo;
+  fecha: string;
+  usuarioId: string;
+  usuarioNombre: string;
+  comentario?: string;
+  esNotaInterna?: boolean;
+}
+
+// ── Reclamo / Queja (Libro de Reclamaciones) ──────────────────
+export interface Reclamo {
+  id: string;                      // LR-YYYY-000001
+  tipo: 'Reclamo' | 'Queja';
+  bienContratado: 'Producto' | 'Servicio';
+  montoReclamado?: number;         // S/, solo para reclamos
+  motivoId: string;
+  detalle: string;
+  pedidoConsumidor: string;
+  sedeId: string;                  // "virtual" para compra virtual
+  esCompraVirtual: boolean;
+  consumidor: ConsumidorReclamo;
+  consentimientoDatos: boolean;
+  evidencia?: EvidenciaAdjunta;
+  estado: EstadoReclamo;
+  resultado: ResultadoReclamo;
+  respuesta?: RespuestaReclamo;
+  historial: HistorialReclamo[];
+  fechaRegistro: string;           // ISO 8601
+  fechaLimite: string;             // calculada al registrar
+  ticketId?: string;               // vínculo a Incidencia de cobro no reflejado
+  fechaRespuesta?: string;
+  respondidoDentroDePlazo?: boolean;
+}
+
+// ── Verificación de salud del formulario ─────────────────────
+export type EstadoVerificacion = 'ok' | 'error' | 'pendiente';
+
+export interface VerificacionFormulario {
+  id: string;
+  fecha: string;
+  estado: EstadoVerificacion;
+  mensaje: string;
+  duracionMs?: number;
+}
+
+// ── Configuración de plazos ───────────────────────────────────
+export interface ConfigPlazos {
+  // POR VERIFICAR en la norma vigente — valor provisional
+  diasHabilesRespuesta: number;    // default: 15
+  diasHabilesAlertaPrevia: number; // default: 3
+}
+
+// ══════════════════════════════════════════════════════════════
+// Tipos existentes mantenidos (tickets de cobros no reflejados)
+// ══════════════════════════════════════════════════════════════
+
 export type EstadoIncidencia =
   | 'Registrado'
   | 'En Validación'
@@ -27,62 +171,52 @@ export type EstadoIncidencia =
   | 'Cerrado'
   | 'Escalado';
 
-// ── Prioridad ────────────────────────────────────────────────
 export type Prioridad = 'Baja' | 'Media' | 'Alta' | 'Crítica';
-
-// ── Pasarela de pago ─────────────────────────────────────────
 export type Pasarela = 'Niubiz' | 'Izipay';
-
-// ── Tipo de producto ─────────────────────────────────────────
 export type TipoProducto = 'Entradas' | 'Combos' | 'Ambos';
 
-// ── Resultado de conciliación ─────────────────────────────────
 export type ResultadoConciliacion =
   | 'Conciliado'
   | 'Reembolso'
   | 'Revisión Manual'
   | 'Pendiente';
 
-// ── Transacción ───────────────────────────────────────────────
 export interface Transaccion {
   id: string;
-  numerOperacion: string;        // número de operación de la pasarela
+  numerOperacion: string;
   pasarela: Pasarela;
-  monto: number;                 // en soles (S/)
-  ultimosCuatroDigitos: string;  // tokenización — solo los últimos 4 dígitos
-  fechaTransaccion: string;      // ISO 8601
+  monto: number;
+  ultimosCuatroDigitos: string;
+  fechaTransaccion: string;
   cine: string;
   pelicula: string;
-  fechaFuncion: string;          // ISO 8601
+  fechaFuncion: string;
   tipoProducto: TipoProducto;
 }
 
-// ── Resultado de la conciliación automática ───────────────────
 export interface Conciliacion {
   id: string;
   ticketId: string;
   fechaInicio: string;
   fechaFin?: string;
   resultado: ResultadoConciliacion;
-  codigoQR?: string;              // simulado si se emite entrada
+  codigoQR?: string;
   mensajeResultado: string;
   intentos: number;
   duracionMs?: number;
 }
 
-// ── Entrada de historial / trazabilidad ───────────────────────
 export interface HistorialEstado {
   id: string;
   ticketId: string;
   estadoAnterior?: EstadoIncidencia;
   estadoNuevo: EstadoIncidencia;
-  fecha: string;                // ISO 8601
+  fecha: string;
   usuarioId: string;
   usuarioNombre: string;
   comentario?: string;
 }
 
-// ── Log de auditoría ─────────────────────────────────────────
 export interface LogAuditoria {
   id: string;
   ticketId: string;
@@ -92,10 +226,9 @@ export interface LogAuditoria {
   detalle?: string;
   estadoAnterior?: EstadoIncidencia;
   estadoNuevo?: EstadoIncidencia;
-  fecha: string;                // ISO 8601
+  fecha: string;
 }
 
-// ── Encuesta de satisfacción (CSAT) ───────────────────────────
 export interface EncuestaSatisfaccion {
   id: string;
   ticketId: string;
@@ -105,46 +238,34 @@ export interface EncuestaSatisfaccion {
   fecha: string;
 }
 
-// ── Incidencia (ticket principal) ─────────────────────────────
 export interface Incidencia {
-  id: string;                   // TKT-YYYYMMDD-XXXX
-  // Datos del cliente
+  id: string;
   clienteId: string;
   clienteNombre: string;
   clienteDni: string;
   clienteCorreo: string;
   clienteTelefono: string;
-  // Datos de la transacción
   transaccion: Transaccion;
   descripcion: string;
-  // Gestión
   estado: EstadoIncidencia;
   prioridad: Prioridad;
-  asignadoA?: string;           // ID del operador/admin
+  asignadoA?: string;
   asignadoNombre?: string;
-  // Tiempos
   fechaCreacion: string;
   fechaActualizacion: string;
   fechaCierre?: string;
-  // SLA (en minutos)
-  slaObjetivo: number;          // 15 min de MTTR objetivo
-  tiempoResolucion?: number;    // minutos reales
+  slaObjetivo: number;
+  tiempoResolucion?: number;
   slaVencido: boolean;
-  // Conciliación
   conciliacion?: Conciliacion;
-  // Historial
   historial: HistorialEstado[];
   logsAuditoria: LogAuditoria[];
-  // Notas internas (operador/admin)
   notasInternas?: string;
-  // CSAT
   encuesta?: EncuestaSatisfaccion;
-  // Control
-  escaladoA?: string;           // ID del agente L2
+  escaladoA?: string;
   nivelEscalado?: 1 | 2;
 }
 
-// ── Artículo de FAQ ──────────────────────────────────────────
 export type CategoriaFAQ = 'Pagos' | 'Entradas/QR' | 'Reembolsos' | 'Combos';
 
 export interface ArticuloFAQ {
@@ -157,56 +278,68 @@ export interface ArticuloFAQ {
   util: number;
 }
 
-// ── Reglas del motor de conciliación ─────────────────────────
+// Motor (mantenido internamente, sin UI de config)
 export interface ReglasMotor {
   activo: boolean;
-  umbralReembolsoAutomatico: number; // S/ máximo para reembolso automático
-  timeoutSegundos: number;           // tiempo máximo de espera de la pasarela
-  probabilidadConciliacion: number;  // 0-1 (simulado)
-  probabilidadReembolso: number;     // 0-1 (simulado)
+  umbralReembolsoAutomatico: number;
+  timeoutSegundos: number;
+  probabilidadConciliacion: number;
+  probabilidadReembolso: number;
 }
 
-// ── KPIs para el dashboard ────────────────────────────────────
 export interface KpiData {
-  mttrPromedio: number;         // en minutos
-  disponibilidad: number;       // porcentaje
-  csat: number;                 // porcentaje
-  conciliacionAutomatica: number; // porcentaje
-  deflexionAutoservicio: number;  // porcentaje
+  mttrPromedio: number;
+  disponibilidad: number;
+  csat: number;
+  conciliacionAutomatica: number;
+  deflexionAutoservicio: number;
+  // Nuevos KPIs de reclamos
+  totalReclamos: number;
+  reclamosPorVencer: number;
+  pctRespondidosEnPlazo: number;
+  pctSolucionados: number;
+  tiempoPromedioRespuestaHoras: number;
 }
 
-// ── Punto de serie temporal para gráficos ────────────────────
 export interface DataPoint {
   fecha: string;
   valor: number;
   etiqueta?: string;
 }
 
-// ── Respuesta genérica de servicios ──────────────────────────
 export interface ApiResponse<T> {
   data: T;
   ok: boolean;
   mensaje?: string;
 }
 
-// ── Credenciales de login ─────────────────────────────────────
 export interface LoginCredenciales {
   correo: string;
   password: string;
 }
 
-// ── Sesión activa ─────────────────────────────────────────────
 export interface SesionActiva {
   usuario: Usuario;
-  token: string;              // JWT simulado
+  token: string;
   expiracion: string;
 }
 
-// ── Filtros de bandeja ────────────────────────────────────────
 export interface FiltrosBandeja {
   estado?: EstadoIncidencia | '';
   prioridad?: Prioridad | '';
   pasarela?: Pasarela | '';
+  busqueda?: string;
+  fechaDesde?: string;
+  fechaHasta?: string;
+  pagina: number;
+  porPagina: number;
+}
+
+export interface FiltrosReclamo {
+  estado?: EstadoReclamo | '';
+  tipo?: 'Reclamo' | 'Queja' | '';
+  motivoId?: string;
+  sedeId?: string;
   busqueda?: string;
   fechaDesde?: string;
   fechaHasta?: string;

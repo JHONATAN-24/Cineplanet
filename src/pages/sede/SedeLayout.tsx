@@ -1,4 +1,4 @@
-// Layout del Operador L1 — Sidebar + Topbar + Outlet
+// Layout del Responsable de Sede — Sidebar + Topbar + Outlet
 import { useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import Sidebar from '../../components/layout/Sidebar';
@@ -6,18 +6,22 @@ import Topbar from '../../components/layout/Topbar';
 import ToastContainer from '../../components/ui/ToastContainer';
 import { LayoutProvider, useLayout } from '../../context/LayoutContext';
 
-// Mapa ruta → título
 const TITULOS: Record<string, { titulo: string; sub: string }> = {
-  '/operador': { titulo: 'Bandeja de tickets', sub: 'Gestión de incidencias entrantes' },
+  '/sede/personal':  { titulo: 'Personal',          sub: 'Trabajadores de tu sede' },
+  '/sede/reclamos':  { titulo: 'Reclamos y quejas', sub: 'Bandeja de tu sede' },
+  '/sede/perfil':    { titulo: 'Mi perfil',          sub: 'Datos de tu cuenta' },
+  '/sede':           { titulo: 'Mi sede',             sub: 'Resumen general' },
 };
 
-function OperadorInner() {
+function SedeInner() {
   const [colapsado, setColapsado] = useState(false);
   const { abrirDrawer } = useLayout();
   const location = useLocation();
 
-  const match = Object.entries(TITULOS).find(([k]) => location.pathname.startsWith(k));
-  const { titulo, sub } = match?.[1] ?? { titulo: 'Panel del operador', sub: '' };
+  const match = Object.entries(TITULOS)
+    .sort((a, b) => b[0].length - a[0].length)
+    .find(([k]) => location.pathname.startsWith(k));
+  const { titulo, sub } = match?.[1] ?? { titulo: 'Panel de sede', sub: '' };
 
   return (
     <div className="min-h-screen bg-app-bg flex">
@@ -33,10 +37,10 @@ function OperadorInner() {
   );
 }
 
-export default function OperadorLayout() {
+export default function SedeLayout() {
   return (
     <LayoutProvider>
-      <OperadorInner />
+      <SedeInner />
     </LayoutProvider>
   );
 }
