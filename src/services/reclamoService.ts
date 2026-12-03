@@ -83,11 +83,14 @@ export async function listarReclamosFiltrados(
   return { items: all.slice(inicio, inicio + filtros.porPagina), total };
 }
 
-export async function listarReclamosPorCliente(correo: string): Promise<Reclamo[]> {
+export async function listarReclamosPorCliente(correo: string, clienteId?: string): Promise<Reclamo[]> {
   await delay(300, 500);
   const all = leerLS<Reclamo[]>(KEYS.reclamos) ?? [];
   return all
-    .filter((r) => r.consumidor.correo.toLowerCase() === correo.toLowerCase())
+    .filter((r) =>
+      (clienteId && r.clienteId === clienteId) ||
+      r.consumidor.correo.toLowerCase() === correo.toLowerCase()
+    )
     .sort((a, b) => b.fechaRegistro.localeCompare(a.fechaRegistro));
 }
 

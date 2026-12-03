@@ -22,6 +22,7 @@ import EmptyState from '../../components/ui/EmptyState';
 import Modal from '../../components/ui/Modal';
 import Button from '../../components/ui/Button';
 import { Input, Select } from '../../components/ui/Input';
+import { useSede } from '../../context/SedeContext';
 
 const FUNCIONES: FuncionTrabajador[] = [
   'Limpieza', 'Cajero/a', 'Portero/a',
@@ -55,7 +56,8 @@ type FormValues = z.infer<typeof schema>;
 export default function PersonalPage() {
   const { usuario } = useAuth();
   const { mostrar } = useToast();
-  const sedeId = usuario?.sedeId ?? '';
+  const { sedeActivaId } = useSede();
+  const sedeId = sedeActivaId;
 
   const [todos,         setTodos]         = useState<Trabajador[]>([]);
   const [cargando,      setCargando]      = useState(true);
@@ -355,7 +357,9 @@ export default function PersonalPage() {
             error={errors.nombreCompleto?.message} {...register('nombreCompleto')} />
           <Input etiqueta="DNI" inputMode="numeric" placeholder="12345678"
             maxLength={8} ayuda="8 dígitos numéricos" requerido
-            error={errors.dni?.message} {...register('dni')} />
+            onKeyDown={(e) => { if (!/[\d]/.test(e.key) && !['Backspace','Delete','Tab','ArrowLeft','ArrowRight','Home','End'].includes(e.key)) e.preventDefault(); }}
+            onPaste={(e) => { e.preventDefault(); const t = e.clipboardData.getData('text').replace(/\D/g,'').slice(0,8); (e.target as HTMLInputElement).value = t; }}
+            error={errors.dni?.message} {...register('dni', { onChange: (e) => { e.target.value = e.target.value.replace(/\D/g,'').slice(0,8); } })} />
           <Select etiqueta="Función" requerido
             opciones={FUNCIONES.map((f) => ({ valor: f, texto: f }))}
             error={errors.funcion?.message} {...register('funcion')} />

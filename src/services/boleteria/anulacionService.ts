@@ -8,7 +8,11 @@ import { liberarButacas } from './peliculaService';
 import { delay } from '../../utils/delay';
 
 export function validarPinSupervisor(sedeId: string, pin: string): boolean {
-  return SUPERVISOR_SEDE[sedeId] === pin;
+  // Si hay un PIN específico para la sede, usarlo; si no, comparar con el PIN demo universal
+  const pinEsperado = SUPERVISOR_SEDE[sedeId];
+  if (pinEsperado !== undefined) return pinEsperado === pin;
+  // Fallback: cualquier sede no registrada acepta el PIN demo '1234'
+  return pin === '1234';
 }
 
 export async function anularVenta(params: {

@@ -3,15 +3,16 @@
 // ============================================================
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { X, Ticket, HelpCircle, LayoutDashboard, Menu, BookOpen } from 'lucide-react';
+import { X, Ticket, HelpCircle, LayoutDashboard, Menu, BookOpen, FileText } from 'lucide-react';
 import UserMenu from './UserMenu';
 import LogoCineplanet from './LogoCineplanet';
 
 const NAV_ITEMS = [
-  { label: 'Inicio',         href: '/cliente',                    Icon: LayoutDashboard },
-  { label: 'Mis reclamos',   href: '/cliente/mis-tickets',         Icon: Ticket },
-  { label: 'Reportar cobro', href: '/cliente/libro-reclamaciones', Icon: BookOpen },
-  { label: 'Ayuda / FAQ',    href: '/cliente/faq',                 Icon: HelpCircle },
+  { label: 'Inicio',            href: '/cliente',                     Icon: LayoutDashboard },
+  { label: 'Mis tickets',       href: '/cliente/mis-tickets',         Icon: Ticket },
+  { label: 'Mis reclamaciones', href: '/cliente/mis-reclamaciones',   Icon: FileText },
+  { label: 'Reportar cobro',    href: '/cliente/libro-reclamaciones', Icon: BookOpen },
+  { label: 'Ayuda / FAQ',       href: '/cliente/faq',                 Icon: HelpCircle },
 ];
 
 export default function Navbar() {

@@ -62,7 +62,7 @@ export default function LibroReclamacionesPage() {
   const [evidencia, setEvidencia]     = useState<EvidenciaAdjunta | null>(null);
   const [misTickets, setMisTickets]   = useState<Incidencia[]>([]);
 
-  const { register, handleSubmit, watch, setValue, formState: { errors } } = useForm<FormValues>({
+  const { register, handleSubmit, watch, setValue, reset, formState: { errors } } = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: {
       tipoDocumento: 'DNI',
@@ -75,6 +75,17 @@ export default function LibroReclamacionesPage() {
   const tipo         = watch('tipo');
   const departamento = watch('departamento');
   const ciudad       = watch('ciudad');
+
+  // Sincronizar datos del usuario cuando el AuthContext termina de cargar
+  useEffect(() => {
+    if (!usuario) return;
+    reset((prev) => ({
+      ...prev,
+      nombreCompleto: prev.nombreCompleto || usuario.nombre,
+      correo:         prev.correo         || usuario.correo,
+      telefono:       prev.telefono       || (usuario.telefono ?? ''),
+    }));
+  }, [usuario, reset]);
 
   // Cargar tickets del cliente para vinculación
   useEffect(() => {
@@ -134,6 +145,7 @@ export default function LibroReclamacionesPage() {
         pedidoConsumidor: values.pedidoConsumidor,
         sedeId: values.sedeId === 'virtual' ? 'virtual' : values.sedeId,
         esCompraVirtual: values.sedeId === 'virtual',
+        clienteId: usuario?.id,
         consumidor: {
           nombreCompleto: values.nombreCompleto,
           tipoDocumento: values.tipoDocumento,
@@ -253,12 +265,18 @@ export default function LibroReclamacionesPage() {
             <Select etiqueta="Tipo de documento" opciones={['DNI','CE']}
               error={errors.tipoDocumento?.message} {...register('tipoDocumento')} />
             <Input etiqueta="N° de documento" inputMode="numeric" placeholder="12345678" requerido
-              error={errors.numeroDocumento?.message} {...register('numeroDocumento')} />
+              maxLength={12}
+              onKeyDown={(e) => { if (!/[\d]/.test(e.key) && !['Backspace','Delete','Tab','ArrowLeft','ArrowRight','Home','End'].includes(e.key)) e.preventDefault(); }}
+              onPaste={(e) => { e.preventDefault(); const txt = e.clipboardData.getData('text').replace(/\D/g,'').slice(0,12); setValue('numeroDocumento', txt, { shouldValidate: true }); }}
+              error={errors.numeroDocumento?.message} {...register('numeroDocumento', { onChange: (e) => { e.target.value = e.target.value.replace(/\D/g,'').slice(0,12); } })} />
             <Input etiqueta="Correo electrónico" type="email" inputMode="email" requerido
               placeholder="tu@correo.com" error={errors.correo?.message} {...register('correo')} />
             <Input etiqueta="Teléfono" type="tel" inputMode="numeric" requerido
               placeholder="987654321" ayuda="9 dígitos, inicia con 9"
-              error={errors.telefono?.message} {...register('telefono')} />
+              maxLength={9}
+              onKeyDown={(e) => { if (!/[\d]/.test(e.key) && !['Backspace','Delete','Tab','ArrowLeft','ArrowRight','Home','End'].includes(e.key)) e.preventDefault(); }}
+              onPaste={(e) => { e.preventDefault(); const txt = e.clipboardData.getData('text').replace(/\D/g,'').slice(0,9); setValue('telefono', txt, { shouldValidate: true }); }}
+              error={errors.telefono?.message} {...register('telefono', { onChange: (e) => { e.target.value = e.target.value.replace(/\D/g,'').slice(0,9); } })} />
             <div className="sm:col-span-2">
               <Input etiqueta="Dirección (opcional)" placeholder="Av. Ejemplo 123, Lima"
                 error={errors.direccion?.message} {...register('direccion')} />

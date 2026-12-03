@@ -161,7 +161,7 @@ export default function PosPage() {
       const tarGeneral = tarifas.find(t => t.tipoEntrada === 'General' && t.formato === funSelec?.formato);
       setAsignadas(butSelec.map(b => ({ butacaId: b, tipoEntrada: 'General', precio: tarGeneral?.precio ?? 22 })));
     }
-    if (paso === 4) { handlePago(); return; }
+    if (paso === 3) { handlePago(); return; }
     setPaso(p => Math.min(PASOS.length - 1, p + 1));
   };
 
@@ -192,6 +192,40 @@ export default function PosPage() {
 
   const handlePago = async () => {
     if (!usuario || !funSelec) return;
+
+    // Validar monto efectivo
+    if (metodoPago === 'efectivo' && !pagoMixto) {
+      const monto = parseFloat(montoRecib);
+      if (!montoRecib || isNaN(monto) || monto < total) {
+        mostrar(`El monto recibido debe ser al menos ${formatearSoles(total)}.`, 'error');
+        return;
+      }
+    }
+
+    // Validar monto efectivo en pago mixto
+    if (pagoMixto) {
+      const mEfec = parseFloat(montoEfecMix);
+      if (!montoEfecMix || isNaN(mEfec) || mEfec <= 0) {
+        mostrar('Ingresa el monto en efectivo para el pago mixto.', 'error');
+        return;
+      }
+      if (mEfec >= total) {
+        mostrar('El monto en efectivo no puede cubrir el total solo; desactiva el pago mixto.', 'error');
+        return;
+      }
+    }
+
+    // Validar datos de tarjeta
+    if (metodoPago === 'tarjeta' && !pagoMixto) {
+      if (ultimos4.length !== 4) { mostrar('Ingresa los últimos 4 dígitos de la tarjeta.', 'error'); return; }
+      if (!numOpTarj.trim())     { mostrar('Ingresa el número de operación del POS.', 'error'); return; }
+    }
+
+    // Validar código de billetera
+    if (metodoPago === 'billetera' && !pagoMixto) {
+      if (!codWallet.trim()) { mostrar('Ingresa el código de operación de la billetera.', 'error'); return; }
+    }
+
     setProcesando(true);
     try {
       // Verificar caja
@@ -449,7 +483,8 @@ export default function PosPage() {
           <div className="bg-white rounded-2xl border border-app-border shadow-sm p-4 space-y-3">
             <p className="text-xs font-bold text-app-muted uppercase tracking-wide">Puntos de lealtad</p>
             <div className="flex gap-2">
-              <input value={dniSocio} onChange={e => setDniSocio(e.target.value)} placeholder="DNI del socio"
+              <input value={dniSocio} onChange={e => setDniSocio(e.target.value.replace(/\D/g, '').slice(0, 8))} placeholder="DNI del socio"
+                inputMode="numeric" maxLength={8}
                 className="flex-1 border-2 border-app-border rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-primary min-h-[44px]" />
               <Button variante="secondary" tamano="sm" onClick={handleBuscarSocio}>Buscar</Button>
             </div>
@@ -472,7 +507,8 @@ export default function PosPage() {
           <div className="bg-white rounded-2xl border border-app-border shadow-sm p-4 space-y-3">
             <p className="text-xs font-bold text-app-muted uppercase tracking-wide">Datos del cliente (opcional)</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <input value={dniCliente} onChange={e => setDniCliente(e.target.value)} placeholder="DNI del cliente"
+              <input value={dniCliente} onChange={e => setDniCliente(e.target.value.replace(/\D/g, '').slice(0, 8))} placeholder="DNI del cliente"
+                inputMode="numeric" maxLength={8}
                 className="border-2 border-app-border rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-primary min-h-[44px]" />
               <input value={nomCliente} onChange={e => setNomCliente(e.target.value)} placeholder="Nombre del cliente"
                 className="border-2 border-app-border rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-primary min-h-[44px]" />
@@ -529,9 +565,13 @@ export default function PosPage() {
                   onChange={e => pagoMixto ? setMontoEfecMix(e.target.value) : setMontoRecib(e.target.value)}
                   className="w-full border-2 border-app-border rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-primary min-h-[44px]" />
                 {metodoPago === 'efectivo' && !pagoMixto && parseFloat(montoRecib) > 0 && (
-                  <div className="bg-green-50 border border-accent-green/20 rounded-xl p-3 text-sm font-bold text-accent-green">
-                    Vuelto: {formatearSoles(vuelto)}
-                  </div>
+                  parseFloat(montoRecib) >= total
+                    ? <div className="bg-green-50 border border-accent-green/20 rounded-xl p-3 text-sm font-bold text-accent-green">
+                        Vuelto: {formatearSoles(vuelto)}
+                      </div>
+                    : <div className="bg-red-50 border border-accent-crimson/20 rounded-xl p-3 text-sm font-bold text-accent-crimson">
+                        Falta: {formatearSoles(total - parseFloat(montoRecib))} — el monto no cubre el total
+                      </div>
                 )}
               </>
             )}

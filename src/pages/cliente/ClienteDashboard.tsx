@@ -83,7 +83,7 @@ export default function ClienteDashboard() {
           <div className="flex items-center justify-between px-4 sm:px-6 py-4 border-b border-app-border">
             <h2 className="font-bold text-app-text flex items-center gap-2 text-sm sm:text-base">
               <Ticket size={16} className="text-primary-light shrink-0" aria-hidden="true" />
-              Reclamos recientes
+              Tickets recientes
             </h2>
             <Link
               to="/cliente/mis-tickets"
@@ -151,9 +151,10 @@ export default function ClienteDashboard() {
             </h2>
             <div className="flex flex-col gap-2">
               {[
-                { label: 'Nuevo reclamo', desc: 'Reportar cobro no reflejado', href: '/cliente/libro-reclamaciones', cta: true },
-                { label: 'Mis reclamos',  desc: 'Ver historial completo',       href: '/cliente/mis-tickets', cta: false },
-                { label: 'Ayuda / FAQ',   desc: 'Preguntas frecuentes',         href: '/cliente/faq',         cta: false },
+                { label: 'Nuevo ticket',       desc: 'Reportar cobro no reflejado', href: '/cliente/libro-reclamaciones', cta: true },
+                { label: 'Mis tickets',        desc: 'Ver historial de tickets',    href: '/cliente/mis-tickets',         cta: false },
+                { label: 'Mis reclamaciones',  desc: 'Libro de reclamaciones',      href: '/cliente/mis-reclamaciones',   cta: false },
+                { label: 'Ayuda / FAQ',        desc: 'Preguntas frecuentes',        href: '/cliente/faq',                 cta: false },
               ].map(({ label, desc, href, cta }) => (
                 <Link
                   key={href}

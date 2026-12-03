@@ -7,7 +7,7 @@ import { Link } from 'react-router-dom';
 import {
   BookOpen, Search, SlidersHorizontal, ChevronRight, ChevronLeft,
   Clock, AlertTriangle, X, Send, MessageSquare, CheckCircle2,
-  ArrowRight, ChevronDown, ChevronUp,
+  ArrowRight, ChevronDown, ChevronUp, Banknote, KeyRound, Copy,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
@@ -15,13 +15,19 @@ import {
   listarReclamosFiltrados, cambiarEstadoReclamo,
   registrarRespuesta, obtenerReclamo,
 } from '../../services/reclamoService';
+import { validarPinSupervisor } from '../../services/boleteria/anulacionService';
 import { MOTIVOS_RECLAMO } from '../../data/reclamosMock';
 import type { FiltrosReclamo, Reclamo, EstadoReclamo } from '../../types';
+import type { MetodoPago } from '../../types/boleteria';
 import { SkeletonCard, SkeletonRow } from '../../components/ui/Skeleton';
 import EmptyState from '../../components/ui/EmptyState';
 import Button from '../../components/ui/Button';
 import { formatearFechaHora } from '../../utils/format';
 import { calcularPlazo } from '../../utils/plazo';
+import { leerLS, escribirLS } from '../../services/storageService';
+import { useSede } from '../../context/SedeContext';
+
+const KEY_DEV = 'cp_devoluciones_autorizadas';
 
 const POR_PAGINA = 10;
 
@@ -40,7 +46,8 @@ function enmascarar(doc: string) {
 export default function ReclamosPage() {
   const { usuario } = useAuth();
   const { mostrar } = useToast();
-  const sedeId = usuario?.sedeId ?? '';
+  const { sedeActivaId } = useSede();
+  const sedeId = sedeActivaId;
 
   const [items,       setItems]       = useState<Reclamo[]>([]);
   const [total,       setTotal]       = useState(0);
@@ -64,6 +71,70 @@ export default function ReclamosPage() {
   const [guardandoNota,   setGuardandoNota]   = useState(false);
   // Sección abierta en el panel
   const [seccionPanel,    setSeccionPanel]    = useState<'acciones' | 'historial'>('acciones');
+
+  // ── Devolución autorizada ────────────────────────────────
+  const [mostrarDevol,    setMostrarDevol]    = useState(false);
+  const [pinDevol,        setPinDevol]        = useState('');
+  const [pinErr,          setPinErr]          = useState('');
+  const [montoDevol,      setMontoDevol]      = useState('');
+  const [metodoDevol,     setMetodoDevol]     = useState<MetodoPago>('efectivo');
+  const [motivoDevol,     setMotivoDevol]     = useState('');
+  const [procesandoDev,   setProcesandoDev]   = useState(false);
+  const [codigoGenerado,  setCodigoGenerado]  = useState('');  // código de 6 dígitos
+
+  const abrirFormDevol = () => {
+    setPinDevol(''); setPinErr('');
+    setMontoDevol(panelReclamo?.montoReclamado ? String(panelReclamo.montoReclamado) : '');
+    setMetodoDevol('efectivo'); setMotivoDevol(''); setCodigoGenerado('');
+    setMostrarDevol(true);
+  };
+
+  const handleAutorizarDevolucion = async () => {
+    if (!panelReclamo || !usuario) return;
+
+    // Usar sedeId del usuario como fallback si el contexto aún no cargó
+    const idSede = sedeId || usuario.sedeId || '';
+
+    if (!validarPinSupervisor(idSede, pinDevol)) {
+      setPinErr('PIN incorrecto. Verifica con tu supervisor.');
+      return;
+    }
+    const monto = parseFloat(montoDevol);
+    if (!montoDevol || isNaN(monto) || monto <= 0) { setPinErr('Monto inválido.'); return; }
+    if (!motivoDevol.trim()) { setPinErr('El motivo es obligatorio.'); return; }
+
+    setProcesandoDev(true);
+    try {
+      // Generar código de 6 dígitos único
+      const codigo = String(Math.floor(100000 + Math.random() * 900000));
+      const devolucion = {
+        id:            `dev-${Date.now()}`,
+        codigo,
+        reclamoId:     panelReclamo.id,
+        monto,
+        metodoPago:    metodoDevol,
+        motivo:        motivoDevol,
+        autorizadoPor: usuario.nombre,
+        autorizadoId:  usuario.id,
+        fecha:         new Date().toISOString(),
+        estado:        'pendiente' as const,
+      };
+      const todas = leerLS<typeof devolucion[]>(KEY_DEV) ?? [];
+      escribirLS(KEY_DEV, [...todas, devolucion]);
+
+      // Registrar en historial del reclamo
+      await cambiarEstadoReclamo(
+        panelReclamo.id, panelReclamo.estado,
+        usuario.id, usuario.nombre,
+        `💰 Devolución de S/ ${monto.toFixed(2)} autorizada — Código: ${codigo} — Método: ${metodoDevol} — ${motivoDevol}`,
+        false
+      );
+
+      setCodigoGenerado(codigo);
+      mostrar('Devolución autorizada. Entrega el código al empleado de caja.', 'exito');
+    } catch { mostrar('Error al autorizar.', 'error'); }
+    finally { setProcesandoDev(false); }
+  };
 
   const setF = useCallback(<K extends keyof FiltrosReclamo>(k: K, v: FiltrosReclamo[K]) => {
     setFiltros((p) => ({ ...p, [k]: v, pagina: 1 }));
@@ -419,6 +490,124 @@ export default function ReclamosPage() {
                     )}
                   </div>
                 )}
+
+                {/* ── Devolución autorizada ─────────────────── */}
+                <div className="mb-4 border border-app-border rounded-xl overflow-hidden">
+                  <button
+                    onClick={() => mostrarDevol ? setMostrarDevol(false) : abrirFormDevol()}
+                    className={`w-full flex items-center justify-between px-3 py-2.5 text-xs font-bold transition-colors
+                      ${mostrarDevol ? 'bg-accent-orange/10 text-accent-orange' : 'bg-app-bg text-app-text hover:bg-primary/5'}`}
+                  >
+                    <span className="flex items-center gap-1.5">
+                      <Banknote size={13} /> Autorizar devolución al cliente
+                    </span>
+                    {mostrarDevol ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+                  </button>
+
+                  {mostrarDevol && (
+                    <div className="p-3 space-y-3 border-t border-app-border">
+
+                      {/* Si ya hay código generado — mostrar pantalla de éxito */}
+                      {codigoGenerado ? (
+                        <div className="text-center space-y-3">
+                          <CheckCircle2 size={28} className="text-accent-green mx-auto" />
+                          <p className="text-xs font-bold text-app-text">Devolución autorizada</p>
+                          <p className="text-xs text-app-muted">Entrega este código al empleado de caja:</p>
+                          <div className="bg-primary/5 border-2 border-primary/20 rounded-xl px-4 py-3 flex items-center justify-between gap-2">
+                            <span className="font-mono text-2xl font-extrabold text-primary tracking-widest">{codigoGenerado}</span>
+                            <button
+                              onClick={() => { navigator.clipboard.writeText(codigoGenerado); mostrar('Código copiado.', 'exito'); }}
+                              className="p-1.5 rounded-lg hover:bg-primary/10 text-primary-light"
+                              title="Copiar código"
+                            >
+                              <Copy size={15} />
+                            </button>
+                          </div>
+                          <p className="text-[10px] text-app-muted">El empleado lo ingresa en Caja → Devoluciones pendientes</p>
+                          <Button variante="ghost" tamano="sm" fullWidth onClick={() => { setMostrarDevol(false); setCodigoGenerado(''); }}>
+                            Cerrar
+                          </Button>
+                        </div>
+                      ) : (
+                        <>
+                          <div className="bg-blue-50 border border-primary/20 rounded-xl p-2.5 flex items-start gap-2 text-[11px] text-primary-dark">
+                            <KeyRound size={13} className="shrink-0 mt-0.5" />
+                            <p>Ingresa tu PIN de supervisor para generar el código.{' '}
+                              {sedeId === 'sede-001' ? 'PIN demo: 1234' :
+                               sedeId === 'sede-002' ? 'PIN demo: 5678' :
+                               sedeId === 'sede-003' ? 'PIN demo: 9012' : 'PIN demo: 1234'}
+                            </p>
+                          </div>
+
+                          {/* PIN */}
+                          <div>
+                            <label className="block text-xs font-semibold text-app-text mb-1">PIN de supervisor *</label>
+                            <input
+                              type="password"
+                              value={pinDevol}
+                              onChange={(e) => { setPinDevol(e.target.value.replace(/\D/g,'').slice(0,6)); setPinErr(''); }}
+                              placeholder="••••"
+                              maxLength={6}
+                              className="w-full border-2 border-app-border rounded-xl px-3 py-2 text-sm text-center tracking-widest focus:outline-none focus:border-primary min-h-[40px]"
+                            />
+                          </div>
+
+                          {/* Monto */}
+                          <div>
+                            <label className="block text-xs font-semibold text-app-text mb-1">Monto a devolver (S/) *</label>
+                            <input
+                              type="number" min="0.01" step="0.01"
+                              value={montoDevol}
+                              onChange={(e) => { setMontoDevol(e.target.value); setPinErr(''); }}
+                              placeholder="0.00"
+                              className="w-full border-2 border-app-border rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-primary min-h-[40px]"
+                            />
+                            {panelReclamo?.montoReclamado && (
+                              <p className="text-[10px] text-app-muted mt-0.5">Reclamado: S/ {panelReclamo.montoReclamado.toFixed(2)}</p>
+                            )}
+                          </div>
+
+                          {/* Método */}
+                          <div>
+                            <label className="block text-xs font-semibold text-app-text mb-1">Método de devolución</label>
+                            <div className="flex gap-1.5 flex-wrap">
+                              {(['efectivo','tarjeta','billetera'] as MetodoPago[]).map((m) => (
+                                <label key={m} className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg border-2 cursor-pointer text-[11px] font-semibold capitalize transition-all
+                                  ${metodoDevol === m ? 'border-primary bg-primary/5 text-primary' : 'border-app-border text-app-muted'}`}>
+                                  <input type="radio" name="metDevPanel" value={m} checked={metodoDevol === m} onChange={() => setMetodoDevol(m)} className="accent-primary" />
+                                  {m === 'billetera' ? 'Billetera' : m}
+                                </label>
+                              ))}
+                            </div>
+                          </div>
+
+                          {/* Motivo */}
+                          <div>
+                            <label className="block text-xs font-semibold text-app-text mb-1">Motivo *</label>
+                            <textarea
+                              value={motivoDevol}
+                              onChange={(e) => { setMotivoDevol(e.target.value); setPinErr(''); }}
+                              rows={2} placeholder="Ej: Cobro duplicado de palomitas S/10…"
+                              className="w-full text-xs border-2 border-app-border rounded-xl px-3 py-2 focus:outline-none focus:border-primary resize-none"
+                            />
+                          </div>
+
+                          {pinErr && <p className="text-xs text-accent-crimson font-semibold">{pinErr}</p>}
+
+                          <Button
+                            variante="primary" tamano="sm" fullWidth
+                            icono={<Banknote size={13} />}
+                            cargando={procesandoDev}
+                            disabled={!pinDevol || !montoDevol || !motivoDevol.trim()}
+                            onClick={handleAutorizarDevolucion}
+                          >
+                            Generar código de devolución
+                          </Button>
+                        </>
+                      )}
+                    </div>
+                  )}
+                </div>
 
                 {/* Formulario respuesta formal */}
                 {puedeResponder && !panelReclamo.respuesta && (

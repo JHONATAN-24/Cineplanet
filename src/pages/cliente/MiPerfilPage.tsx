@@ -198,8 +198,10 @@ export default function MiPerfilPage() {
               placeholder="987654321"
               maxLength={9}
               ayuda="9 dígitos, inicia con 9. Opcional."
+              onKeyDown={(e) => { if (!/[\d]/.test(e.key) && !['Backspace','Delete','Tab','ArrowLeft','ArrowRight','Home','End'].includes(e.key)) e.preventDefault(); }}
+              onPaste={(e) => { e.preventDefault(); const t = e.clipboardData.getData('text').replace(/\D/g,'').slice(0,9); (e.target as HTMLInputElement).value = t; }}
               error={errPerfil.telefono?.message}
-              {...regPerfil('telefono')}
+              {...regPerfil('telefono', { onChange: (e) => { e.target.value = e.target.value.replace(/\D/g,'').slice(0,9); } })}
             />
             {/* Correo — solo lectura, no se edita */}
             <div className="p-3 bg-app-bg rounded-xl border border-app-border">

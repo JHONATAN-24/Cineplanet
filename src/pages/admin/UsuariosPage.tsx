@@ -237,9 +237,15 @@ export default function UsuariosPage() {
             error={errors.nombre?.message} {...register('nombre')} />
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Input etiqueta="DNI" inputMode="numeric" placeholder="12345678" requerido
-              error={errors.dni?.message} {...register('dni')} />
+              maxLength={8} ayuda="8 dígitos numéricos"
+              onKeyDown={(e) => { if (!/[\d]/.test(e.key) && !['Backspace','Delete','Tab','ArrowLeft','ArrowRight','Home','End'].includes(e.key)) e.preventDefault(); }}
+              onPaste={(e) => { e.preventDefault(); const t = e.clipboardData.getData('text').replace(/\D/g,'').slice(0,8); (e.target as HTMLInputElement).value = t; }}
+              error={errors.dni?.message} {...register('dni', { onChange: (e) => { e.target.value = e.target.value.replace(/\D/g,'').slice(0,8); } })} />
             <Input etiqueta="Teléfono" type="tel" inputMode="numeric" placeholder="987654321" requerido
-              error={errors.telefono?.message} {...register('telefono')} />
+              maxLength={9} ayuda="9 dígitos, inicia con 9"
+              onKeyDown={(e) => { if (!/[\d]/.test(e.key) && !['Backspace','Delete','Tab','ArrowLeft','ArrowRight','Home','End'].includes(e.key)) e.preventDefault(); }}
+              onPaste={(e) => { e.preventDefault(); const t = e.clipboardData.getData('text').replace(/\D/g,'').slice(0,9); (e.target as HTMLInputElement).value = t; }}
+              error={errors.telefono?.message} {...register('telefono', { onChange: (e) => { e.target.value = e.target.value.replace(/\D/g,'').slice(0,9); } })} />
           </div>
           <Input etiqueta="Correo electrónico" type="email" inputMode="email" placeholder="responsable@correo.com" requerido
             error={errors.correo?.message} {...register('correo')} />
