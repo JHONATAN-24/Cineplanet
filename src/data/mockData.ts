@@ -61,6 +61,17 @@ export const USUARIOS_SEED: Usuario[] = [
     activo: true,
     fechaCreacion: '2026-09-01T08:00:00.000Z',
   },
+  // ── Empleado demo (boletería / taquilla) ──────────────────
+  {
+    id: 'usr-004',
+    nombre: 'Empleado Demo',
+    correo: 'empleado@demo.com',
+    passwordHash: '123456',
+    rol: 'empleado',
+    sedeId: 'sede-001',
+    activo: true,
+    fechaCreacion: '2026-09-01T08:00:00.000Z',
+  },
 ];
 
 // ── Reglas por defecto del motor de conciliación ──────────────

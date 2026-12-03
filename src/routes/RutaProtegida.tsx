@@ -33,6 +33,7 @@ export default function RutaProtegida({ children, roles }: Props) {
     if (rol === 'cliente')          return <Navigate to="/cliente"  replace />;
     if (rol === 'responsable_sede') return <Navigate to="/sede"     replace />;
     if (rol === 'administrador')    return <Navigate to="/admin"    replace />;
+    if (rol === 'empleado')         return <Navigate to="/empleado" replace />;
     return <Navigate to="/login" replace />;
   }
 

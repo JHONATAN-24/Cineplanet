@@ -1,5 +1,5 @@
 // ============================================================
-// Enrutador principal — roles: cliente | responsable_sede | administrador
+// Enrutador principal
 // ============================================================
 import { Routes, Route, Navigate } from 'react-router-dom';
 import RutaProtegida from './RutaProtegida';
@@ -34,6 +34,16 @@ import SedesPage            from '../pages/admin/SedesPage';
 import ReclamosGlobalPage   from '../pages/admin/ReclamosGlobalPage';
 import UsuariosPage         from '../pages/admin/UsuariosPage';
 
+// ── Empleado (Boletería / POS) ─────────────────────────────────
+import EmpleadoLayout       from '../pages/empleado/EmpleadoLayout';
+import EmpleadoInicio       from '../pages/empleado/InicioPage';
+import CartelerapPage       from '../pages/empleado/CartelerapPage';
+import PosPage              from '../pages/empleado/PosPage';
+import CanjePage            from '../pages/empleado/CanjePage';
+import DevolucionesPage     from '../pages/empleado/DevolucionesPage';
+import CajaPage             from '../pages/empleado/CajaPage';
+import MisVentasPage        from '../pages/empleado/MisVentasPage';
+
 export default function AppRouter() {
   const { sesion, cargando } = useAuth();
   if (cargando) return null;
@@ -42,6 +52,7 @@ export default function AppRouter() {
     if (!sesion) return '/login';
     if (sesion.usuario.rol === 'cliente')          return '/cliente';
     if (sesion.usuario.rol === 'responsable_sede') return '/sede';
+    if (sesion.usuario.rol === 'empleado')         return '/empleado';
     return '/admin';
   };
 
@@ -51,14 +62,8 @@ export default function AppRouter() {
       <Route path="/login" element={<LoginPage />} />
 
       {/* ── Cliente ─────────────────────────────────────── */}
-      <Route
-        path="/cliente"
-        element={
-          <RutaProtegida roles={['cliente']}>
-            <ClienteLayout />
-          </RutaProtegida>
-        }
-      >
+      <Route path="/cliente"
+        element={<RutaProtegida roles={['cliente']}><ClienteLayout /></RutaProtegida>}>
         <Route index                        element={<ClienteDashboard />} />
         <Route path="nuevo-ticket"          element={<NuevoTicketPage />} />
         <Route path="mis-tickets"           element={<MisTicketsPage />} />
@@ -71,14 +76,8 @@ export default function AppRouter() {
       </Route>
 
       {/* ── Responsable de sede ──────────────────────────── */}
-      <Route
-        path="/sede"
-        element={
-          <RutaProtegida roles={['responsable_sede']}>
-            <SedeLayout />
-          </RutaProtegida>
-        }
-      >
+      <Route path="/sede"
+        element={<RutaProtegida roles={['responsable_sede']}><SedeLayout /></RutaProtegida>}>
         <Route index               element={<MiSedePage />} />
         <Route path="personal"     element={<PersonalPage />} />
         <Route path="reclamos"     element={<ReclamosPage />} />
@@ -87,19 +86,26 @@ export default function AppRouter() {
       </Route>
 
       {/* ── Admin ─────────────────────────────────────────── */}
-      <Route
-        path="/admin"
-        element={
-          <RutaProtegida roles={['administrador']}>
-            <AdminLayout />
-          </RutaProtegida>
-        }
-      >
-        <Route index                   element={<DashboardPage />} />
-        <Route path="sedes"            element={<SedesPage />} />
-        <Route path="reclamos"         element={<ReclamosGlobalPage />} />
-        <Route path="usuarios"         element={<UsuariosPage />} />
-        <Route path="perfil"           element={<MiPerfilPage />} />
+      <Route path="/admin"
+        element={<RutaProtegida roles={['administrador']}><AdminLayout /></RutaProtegida>}>
+        <Route index               element={<DashboardPage />} />
+        <Route path="sedes"        element={<SedesPage />} />
+        <Route path="reclamos"     element={<ReclamosGlobalPage />} />
+        <Route path="usuarios"     element={<UsuariosPage />} />
+        <Route path="perfil"       element={<MiPerfilPage />} />
+      </Route>
+
+      {/* ── Empleado (Boletería / POS) ────────────────────── */}
+      <Route path="/empleado"
+        element={<RutaProtegida roles={['empleado']}><EmpleadoLayout /></RutaProtegida>}>
+        <Route index                 element={<EmpleadoInicio />} />
+        <Route path="cartelera"      element={<CartelerapPage />} />
+        <Route path="pos"            element={<PosPage />} />
+        <Route path="canje"          element={<CanjePage />} />
+        <Route path="devoluciones"   element={<DevolucionesPage />} />
+        <Route path="caja"           element={<CajaPage />} />
+        <Route path="ventas"         element={<MisVentasPage />} />
+        <Route path="perfil"         element={<MiPerfilPage />} />
       </Route>
 
       {/* 404 */}

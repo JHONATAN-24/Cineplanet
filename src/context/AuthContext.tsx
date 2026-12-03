@@ -56,6 +56,7 @@ interface AuthContextValue {
   esCliente:          boolean;
   esResponsableSede:  boolean;
   esAdministrador:    boolean;
+  esEmpleado:         boolean;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -106,6 +107,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       esCliente:         rol === 'cliente',
       esResponsableSede: rol === 'responsable_sede',
       esAdministrador:   rol === 'administrador',
+      esEmpleado:        rol === 'empleado',
     }}>
       {children}
     </AuthContext.Provider>

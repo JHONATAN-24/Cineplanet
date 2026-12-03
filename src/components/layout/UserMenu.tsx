@@ -12,6 +12,7 @@ const ROL_INFO: Record<string, { label: string; clase: string }> = {
   cliente:          { label: 'Cliente',              clase: 'bg-primary/10 text-primary border-primary/20' },
   responsable_sede: { label: 'Responsable de sede',  clase: 'bg-teal-50 text-accent-teal border-accent-teal/30' },
   administrador:    { label: 'Administrador',         clase: 'bg-amber-50 text-accent-orange border-accent-orange/30' },
+  empleado:         { label: 'Empleado (Taquilla)',   clase: 'bg-purple-50 text-accent-purple border-accent-purple/30' },
 };
 
 function iniciales(nombre: string): string {
@@ -40,8 +41,10 @@ export default function UserMenu({ variante = 'clara' }: Props) {
 
   // Ruta de perfil según rol
   const rutaPerfil =
-    rol === 'administrador'    ? '/admin/perfil' :
-    rol === 'responsable_sede' ? '/sede/perfil'  :
+    rol === 'administrador'    ? '/admin/perfil'    :
+    rol === 'responsable_sede' ? '/sede/perfil'     :
+    rol === 'empleado'         ? '/empleado/perfil' :
+                                  '/cliente/perfil';
                                   '/cliente/perfil';
 
   // Cerrar con clic fuera

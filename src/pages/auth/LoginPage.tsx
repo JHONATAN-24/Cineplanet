@@ -25,6 +25,7 @@ const USUARIOS_DEMO = [
   { correo: 'cliente@demo.com',  rol: 'Cliente Final' },
   { correo: 'sede@demo.com',     rol: 'Responsable de sede' },
   { correo: 'admin@demo.com',    rol: 'Administrador' },
+  { correo: 'empleado@demo.com', rol: 'Empleado (Taquilla)' },
 ];
 
 // ── Campo de contraseña con ojo — FUERA del componente padre ──
@@ -103,7 +104,7 @@ export default function LoginPage() {
   useEffect(() => {
     if (!sesion) return;
     const destinos: Record<string, string> = {
-      cliente: '/cliente', responsable_sede: '/sede', administrador: '/admin',
+      cliente: '/cliente', responsable_sede: '/sede', administrador: '/admin', empleado: '/empleado',
     };
     navigate(destinos[sesion.usuario.rol] ?? '/cliente', { replace: true });
   }, [sesion, navigate]);

@@ -3,7 +3,7 @@
 // ============================================================
 
 // ── Roles ─────────────────────────────────────────────────────
-export type Rol = 'cliente' | 'responsable_sede' | 'administrador';
+export type Rol = 'cliente' | 'responsable_sede' | 'administrador' | 'empleado';
 
 // ── Usuario ───────────────────────────────────────────────────
 export interface Usuario {

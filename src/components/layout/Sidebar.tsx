@@ -34,6 +34,17 @@ const ITEMS_SEDE: NavItem[] = [
   { label: 'Reclamos y quejas',  href: '/sede/reclamos',    Icon: FileText },
 ];
 
+// ── Empleado (Taquilla / POS) ─────────────────────────────────
+const ITEMS_EMPLEADO: NavItem[] = [
+  { label: 'Inicio',               href: '/empleado',                 Icon: LayoutDashboard },
+  { label: 'Cartelera y horarios', href: '/empleado/cartelera',       Icon: Inbox },
+  { label: 'Punto de venta',       href: '/empleado/pos',             Icon: BookOpen },
+  { label: 'Canje compras web',    href: '/empleado/canje',           Icon: FileText },
+  { label: 'Cambios y devoluciones', href: '/empleado/devoluciones',  Icon: Building2 },
+  { label: 'Caja',                 href: '/empleado/caja',            Icon: Users },
+  { label: 'Mis ventas del turno', href: '/empleado/ventas',          Icon: Building2 },
+];
+
 export default function Sidebar({
   colapsado,
   onToggleColapso,
@@ -46,8 +57,12 @@ export default function Sidebar({
   const location = useLocation();
   const drawerRef = useRef<HTMLDivElement>(null);
 
-  const items = rol === 'administrador' ? ITEMS_ADMIN : ITEMS_SEDE;
-  const raiz  = rol === 'administrador' ? '/admin'    : '/sede';
+  const items = rol === 'administrador' ? ITEMS_ADMIN
+              : rol === 'empleado'      ? ITEMS_EMPLEADO
+              : ITEMS_SEDE;
+  const raiz  = rol === 'administrador' ? '/admin'
+              : rol === 'empleado'      ? '/empleado'
+              : '/sede';
 
   // Cerrar drawer con Escape
   useEffect(() => {
