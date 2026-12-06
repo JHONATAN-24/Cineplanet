@@ -5,6 +5,9 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import RutaProtegida from './RutaProtegida';
 import { useAuth } from '../context/AuthContext';
 
+// Landing pública
+import LandingPage from '../pages/LandingPage';
+
 // Auth
 import LoginPage from '../pages/auth/LoginPage';
 
@@ -48,8 +51,9 @@ export default function AppRouter() {
   const { sesion, cargando } = useAuth();
   if (cargando) return null;
 
-  const rutaInicio = (): string => {
-    if (!sesion) return '/login';
+  /** Ruta a la que va un usuario ya autenticado cuando accede a /login o / */
+  const rutaAutenticado = (): string => {
+    if (!sesion) return '/';
     if (sesion.usuario.rol === 'cliente')          return '/cliente';
     if (sesion.usuario.rol === 'responsable_sede') return '/sede';
     if (sesion.usuario.rol === 'empleado')         return '/empleado';
@@ -58,8 +62,14 @@ export default function AppRouter() {
 
   return (
     <Routes>
-      <Route path="/" element={<Navigate to={rutaInicio()} replace />} />
-      <Route path="/login" element={<LoginPage />} />
+      {/* Landing pública — punto de entrada por defecto */}
+      <Route path="/" element={<LandingPage />} />
+
+      {/* Si ya está autenticado y va a /login, redirigir a su panel */}
+      <Route
+        path="/login"
+        element={sesion ? <Navigate to={rutaAutenticado()} replace /> : <LoginPage />}
+      />
 
       {/* ── Cliente ─────────────────────────────────────── */}
       <Route path="/cliente"
@@ -109,7 +119,7 @@ export default function AppRouter() {
       </Route>
 
       {/* 404 */}
-      <Route path="*" element={<Navigate to={rutaInicio()} replace />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
 }
