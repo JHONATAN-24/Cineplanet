@@ -28,7 +28,7 @@ export default function MisReclamacionesPage() {
 
   useEffect(() => {
     if (!usuario) return;
-    listarReclamosPorCliente(usuario.correo)
+    listarReclamosPorCliente(usuario.correo, usuario.id)
       .then(setItems)
       .finally(() => setCargando(false));
   }, [usuario]);

@@ -139,6 +139,7 @@ export interface Reclamo {
   ticketId?: string;               // vínculo a Incidencia de cobro no reflejado
   fechaRespuesta?: string;
   respondidoDentroDePlazo?: boolean;
+  clienteId?: string;              // id del usuario logueado que lo registró
 }
 
 // ── Verificación de salud del formulario ─────────────────────

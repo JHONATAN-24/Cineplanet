@@ -1,24 +1,30 @@
 // ============================================================
 // Detalle del reclamo — Responsable de sede
-// RF-15, RF-16: plazo, respuesta formal, notas internas
+// RF-15, RF-16: plazo, respuesta formal, notas internas, devolución autorizada
 // ============================================================
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import {
   ArrowLeft, BookOpen, Clock, AlertTriangle, User,
   MessageSquare, Send, ChevronDown, ChevronUp, CheckCircle2,
+  KeyRound, Banknote,
 } from 'lucide-react';
 import { obtenerReclamo, cambiarEstadoReclamo, registrarRespuesta } from '../../services/reclamoService';
+import { validarPinSupervisor } from '../../services/boleteria/anulacionService';
 import { SEDES_CATALOGO, DATOS_PROVEEDOR } from '../../data/sedesCatalogo';
 import { MOTIVOS_RECLAMO } from '../../data/reclamosMock';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
+import { useSede } from '../../context/SedeContext';
 import type { Reclamo } from '../../types';
+import type { MetodoPago } from '../../types/boleteria';
 import Spinner from '../../components/ui/Spinner';
 import Button from '../../components/ui/Button';
 import Modal from '../../components/ui/Modal';
 import { formatearFechaHora, formatearSoles } from '../../utils/format';
 import { calcularPlazo } from '../../utils/plazo';
+import { KEYS, leerLS, escribirLS } from '../../services/storageService';
+import type { Reclamo as ReclamoType } from '../../types';
 
 const ESTADO_CLASES: Record<string, string> = {
   'Registrado':   'bg-primary/10 text-primary border-primary/20',
@@ -41,6 +47,7 @@ export default function DetalleReclamoSedePage() {
   const { id } = useParams<{ id: string }>();
   const { usuario } = useAuth();
   const { mostrar } = useToast();
+  const { sedeActivaId } = useSede();
 
   const [reclamo,     setReclamo]     = useState<Reclamo | null>(null);
   const [cargando,    setCargando]    = useState(true);
@@ -53,6 +60,80 @@ export default function DetalleReclamoSedePage() {
   const [respAcc,     setRespAcc]     = useState('');
   const [respResult,  setRespResult]  = useState<'Resuelto' | 'No resuelto'>('Resuelto');
   const [guardandoResp, setGuardandoResp] = useState(false);
+
+  // ── Devolución autorizada ──────────────────────────────────
+  const [modalDevol,     setModalDevol]     = useState(false);
+  const [pinDevol,       setPinDevol]       = useState('');
+  const [pinErr,         setPinErr]         = useState('');
+  const [montoDevol,     setMontoDevol]     = useState('');
+  const [metodoDevol,    setMetodoDevol]    = useState<MetodoPago>('efectivo');
+  const [motivoDevol,    setMotivoDevol]    = useState('');
+  const [procesandoDev,  setProcesandoDev]  = useState(false);
+
+  const abrirModalDevol = () => {
+    setPinDevol(''); setPinErr('');
+    setMontoDevol(reclamo?.montoReclamado ? String(reclamo.montoReclamado) : '');
+    setMetodoDevol('efectivo'); setMotivoDevol('');
+    setModalDevol(true);
+  };
+
+  const handleAutorizarDevolucion = async () => {
+    if (!reclamo || !usuario) return;
+
+    // Validar PIN del supervisor
+    if (!validarPinSupervisor(sedeActivaId, pinDevol)) {
+      setPinErr('PIN incorrecto. Consulta con tu supervisor.');
+      return;
+    }
+
+    const monto = parseFloat(montoDevol);
+    if (!montoDevol || isNaN(monto) || monto <= 0) {
+      setPinErr('Ingresa un monto válido mayor a 0.');
+      return;
+    }
+    if (!motivoDevol.trim()) {
+      setPinErr('Describe el motivo de la devolución.');
+      return;
+    }
+
+    setProcesandoDev(true);
+    try {
+      // Guardar la devolución autorizada en el reclamo (en localStorage)
+      const devolucion = {
+        id:              `dev-${Date.now()}`,
+        reclamoId:       reclamo.id,
+        monto,
+        metodoPago:      metodoDevol,
+        motivo:          motivoDevol,
+        autorizadoPor:   usuario.nombre,
+        autorizadoId:    usuario.id,
+        fecha:           new Date().toISOString(),
+        estado:          'pendiente' as const,  // empleado la ejecuta en caja
+      };
+
+      // Persistir en localStorage como lista de devoluciones autorizadas
+      const KEY_DEV = 'cp_devoluciones_autorizadas';
+      const todas = leerLS<typeof devolucion[]>(KEY_DEV) ?? [];
+      escribirLS(KEY_DEV, [...todas, devolucion]);
+
+      // Registrar en el historial del reclamo
+      const act = await cambiarEstadoReclamo(
+        reclamo.id,
+        reclamo.estado,
+        usuario.id,
+        usuario.nombre,
+        `✅ Devolución de ${formatearSoles(monto)} autorizada por ${usuario.nombre} vía ${metodoDevol}. Motivo: ${motivoDevol}. Pendiente de ejecución en caja.`,
+        false
+      );
+      setReclamo(act);
+      setModalDevol(false);
+      mostrar(`Devolución de ${formatearSoles(monto)} autorizada. El empleado puede ejecutarla desde Caja.`, 'exito');
+    } catch {
+      mostrar('Error al autorizar la devolución.', 'error');
+    } finally {
+      setProcesandoDev(false);
+    }
+  };
 
   useEffect(() => {
     if (!id) return;
@@ -251,6 +332,11 @@ export default function DetalleReclamoSedePage() {
             <Button variante="primary" tamano="sm" icono={<Send size={14} />} onClick={() => setModalResp(true)}>
               Registrar respuesta formal
             </Button>
+            {reclamo.montoReclamado && reclamo.montoReclamado > 0 && (
+              <Button variante="secondary" tamano="sm" icono={<Banknote size={14} />} onClick={abrirModalDevol}>
+                Autorizar devolución al cliente
+              </Button>
+            )}
           </div>
 
           {/* Nota interna */}
@@ -348,6 +434,92 @@ export default function DetalleReclamoSedePage() {
         className="inline-flex items-center gap-1.5 text-sm text-primary-light font-semibold hover:underline min-h-[44px]">
         <ArrowLeft size={14} /> Volver a reclamos
       </Link>
+
+      {/* ── Modal de devolución autorizada ───────────────── */}
+      <Modal abierto={modalDevol} onCerrar={() => setModalDevol(false)} titulo="Autorizar devolución al cliente" tamano="sm">
+        <div className="space-y-4">
+          <div className="bg-blue-50 border border-primary/20 rounded-xl p-3 flex items-start gap-2 text-xs text-primary-dark">
+            <KeyRound size={15} className="shrink-0 mt-0.5" />
+            <p>Ingresa tu <strong>PIN de supervisor</strong> para autorizar esta devolución. El empleado en caja podrá ejecutarla desde "Caja → Devoluciones pendientes".</p>
+          </div>
+
+          {/* PIN */}
+          <div>
+            <label className="block text-sm font-semibold text-app-text mb-1.5">
+              PIN del supervisor <span className="text-accent-crimson">*</span>
+            </label>
+            <input
+              type="password"
+              value={pinDevol}
+              onChange={(e) => { setPinDevol(e.target.value.replace(/\D/g,'').slice(0,6)); setPinErr(''); }}
+              placeholder="••••"
+              maxLength={6}
+              className="w-full border-2 border-app-border rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-primary min-h-[44px] text-center text-xl tracking-widest"
+            />
+            {pinErr && <p className="text-xs text-accent-crimson mt-1 font-semibold">{pinErr}</p>}
+          </div>
+
+          {/* Monto */}
+          <div>
+            <label className="block text-sm font-semibold text-app-text mb-1.5">
+              Monto a devolver (S/) <span className="text-accent-crimson">*</span>
+            </label>
+            <input
+              type="number"
+              min="0.01"
+              step="0.01"
+              value={montoDevol}
+              onChange={(e) => { setMontoDevol(e.target.value); setPinErr(''); }}
+              placeholder="0.00"
+              className="w-full border-2 border-app-border rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-primary min-h-[44px]"
+            />
+            {reclamo?.montoReclamado && (
+              <p className="text-xs text-app-muted mt-1">Monto reclamado: {formatearSoles(reclamo.montoReclamado)}</p>
+            )}
+          </div>
+
+          {/* Método de devolución */}
+          <div>
+            <label className="block text-sm font-semibold text-app-text mb-1.5">Método de devolución</label>
+            <div className="flex gap-2 flex-wrap">
+              {(['efectivo','tarjeta','billetera'] as MetodoPago[]).map((m) => (
+                <label key={m} className={`flex items-center gap-1.5 px-3 py-2 rounded-xl border-2 cursor-pointer text-xs font-semibold capitalize transition-all min-h-[44px]
+                  ${metodoDevol === m ? 'border-primary bg-primary/5 text-primary' : 'border-app-border text-app-muted'}`}>
+                  <input type="radio" name="metDev" value={m} checked={metodoDevol === m} onChange={() => setMetodoDevol(m)} className="accent-primary" />
+                  {m === 'billetera' ? 'Billetera digital' : m}
+                </label>
+              ))}
+            </div>
+          </div>
+
+          {/* Motivo */}
+          <div>
+            <label className="block text-sm font-semibold text-app-text mb-1.5">
+              Motivo de la devolución <span className="text-accent-crimson">*</span>
+            </label>
+            <textarea
+              value={motivoDevol}
+              onChange={(e) => { setMotivoDevol(e.target.value); setPinErr(''); }}
+              rows={2}
+              placeholder="Ej: Cobro duplicado en snack bar, cliente pagó S/20 por producto de S/10…"
+              className="w-full text-sm border-2 border-app-border rounded-xl px-4 py-2.5 focus:outline-none focus:border-primary resize-none"
+            />
+          </div>
+
+          <div className="flex gap-3 justify-end flex-wrap pt-1">
+            <Button variante="ghost" tamano="sm" onClick={() => setModalDevol(false)}>Cancelar</Button>
+            <Button
+              variante="primary" tamano="sm"
+              icono={<Banknote size={15} />}
+              cargando={procesandoDev}
+              disabled={!pinDevol || !montoDevol || !motivoDevol.trim()}
+              onClick={handleAutorizarDevolucion}
+            >
+              Autorizar devolución
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }

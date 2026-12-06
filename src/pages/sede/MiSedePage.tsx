@@ -19,10 +19,12 @@ import type { Sede, Trabajador, Reclamo } from '../../types';
 import Spinner from '../../components/ui/Spinner';
 import { formatearFecha } from '../../utils/format';
 import { calcularPlazo } from '../../utils/plazo';
+import { useSede } from '../../context/SedeContext';
 
 export default function MiSedePage() {
   const { usuario } = useAuth();
-  const sedeId = usuario?.sedeId ?? '';
+  const { sedeActivaId, cargandoSedes } = useSede();
+  const sedeId = sedeActivaId;
 
   const [sede,       setSede]       = useState<Sede | null>(null);
   const [trabajadores, setTrabajadores] = useState<Trabajador[]>([]);
@@ -40,8 +42,8 @@ export default function MiSedePage() {
     }).finally(() => setCargando(false));
   }, [sedeId]);
 
-  if (cargando) return <div className="flex justify-center py-16"><Spinner size="lg" /></div>;
-  if (!sede)    return <div className="text-center py-16 text-app-muted">No se encontró la sede asignada.</div>;
+  if (cargando || cargandoSedes) return <div className="flex justify-center py-16"><Spinner size="lg" /></div>;
+  if (!sede)    return <div className="text-center py-16 text-app-muted">No se encontró la sede.</div>;
 
   // KPIs rápidos
   const activos    = trabajadores.filter((t) => t.activo).length;

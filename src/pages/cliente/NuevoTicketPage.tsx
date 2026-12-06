@@ -152,8 +152,10 @@ export default function NuevoTicketPage() {
               maxLength={8}
               ayuda="8 dígitos numéricos"
               requerido
+              onKeyDown={(e) => { if (!/[\d]/.test(e.key) && !['Backspace','Delete','Tab','ArrowLeft','ArrowRight','Home','End'].includes(e.key)) e.preventDefault(); }}
+              onPaste={(e) => { e.preventDefault(); const t = e.clipboardData.getData('text').replace(/\D/g,'').slice(0,8); (e.target as HTMLInputElement).value = t; }}
               error={errors.clienteDni?.message}
-              {...register('clienteDni')}
+              {...register('clienteDni', { onChange: (e) => { e.target.value = e.target.value.replace(/\D/g,'').slice(0,8); } })}
             />
             <Input
               etiqueta="Correo electrónico"
@@ -173,8 +175,10 @@ export default function NuevoTicketPage() {
               maxLength={9}
               ayuda="9 dígitos, inicia con 9"
               requerido
+              onKeyDown={(e) => { if (!/[\d]/.test(e.key) && !['Backspace','Delete','Tab','ArrowLeft','ArrowRight','Home','End'].includes(e.key)) e.preventDefault(); }}
+              onPaste={(e) => { e.preventDefault(); const t = e.clipboardData.getData('text').replace(/\D/g,'').slice(0,9); (e.target as HTMLInputElement).value = t; }}
               error={errors.clienteTelefono?.message}
-              {...register('clienteTelefono')}
+              {...register('clienteTelefono', { onChange: (e) => { e.target.value = e.target.value.replace(/\D/g,'').slice(0,9); } })}
             />
           </div>
         </Seccion>

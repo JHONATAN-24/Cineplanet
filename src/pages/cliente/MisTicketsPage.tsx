@@ -42,7 +42,7 @@ export default function MisTicketsPage() {
       <div className="mb-5">
         <h1 className="text-xl sm:text-2xl font-extrabold text-app-text flex items-center gap-2 mb-1">
           <Ticket size={22} className="text-primary shrink-0" aria-hidden="true" />
-          Mis reclamos
+          Mis tickets
         </h1>
         <p className="text-app-muted text-sm">Historial completo de tus solicitudes de cobro no reflejado</p>
       </div>
@@ -121,7 +121,7 @@ export default function MisTicketsPage() {
         <div className="bg-white rounded-2xl border border-app-border shadow-sm">
           <EmptyState
             icono={Ticket}
-            titulo="No se encontraron reclamos"
+            titulo="No se encontraron tickets"
             descripcion="Ajusta los filtros o registra un nuevo reclamo."
             accion={
               !hayFiltros ? (
