@@ -8,9 +8,7 @@ import { listarFaqs, buscarFaqs } from '../../services/faqService';
 import type { ArticuloFAQ, CategoriaFAQ } from '../../types';
 import Spinner from '../../components/ui/Spinner';
 import Button from '../../components/ui/Button';
-import { useReportes } from '../../context/ReportesContext';
 import { useAuth } from '../../context/AuthContext';
-import { useToast } from '../../context/ToastContext';
 
 const CATEGORIAS: { valor: CategoriaFAQ | ''; label: string; color: string }[] = [
   { valor: '',            label: 'Todas',          color: 'bg-primary/10 text-primary border-primary/20' },
@@ -28,9 +26,7 @@ export default function FaqPage() {
   const [abiertos, setAbiertos] = useState<Set<string>>(new Set());
   const [reporteEnviado, setReporteEnviado] = useState(false);
 
-  const { agregarReporte } = useReportes();
   const { usuario } = useAuth();
-  const { mostrar } = useToast();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -133,15 +129,14 @@ export default function FaqPage() {
         </div>
       )}
 
-      {/* CTA final */}
+      {/* ── CTA final ───────────────────────────────── */}
       <div className="mt-8 bg-primary-dark rounded-2xl p-5 sm:p-6 text-center">
         <p className="text-white font-bold mb-1 text-sm sm:text-base">¿No encontraste la respuesta?</p>
         <p className="text-white/70 text-xs sm:text-sm mb-4 leading-relaxed">
-          Registra tu reclamo y un especialista te ayudará en menos de 15 minutos.
+          Registra tu reporte y un especialista te ayudará en menos de 15 minutos.
         </p>
 
         {reporteEnviado ? (
-          /* Confirmación */
           <div className="flex flex-col items-center gap-3">
             <div className="flex items-center gap-2 text-accent-yellow font-bold text-sm">
               <CheckCircle2 size={18} />
@@ -159,19 +154,10 @@ export default function FaqPage() {
             </button>
           </div>
         ) : (
-          /* Botón reportar */
           <button
             onClick={() => {
-              if (!usuario) {
-                navigate('/login');
-                return;
-              }
-              agregarReporte(
-                'Cobro no reflejado',
-                'El cliente reportó un cobro realizado sin recibir la entrada o QR correspondiente. Registrado desde el Centro de Ayuda.'
-              );
-              setReporteEnviado(true);
-              mostrar('Reporte enviado. Puedes verlo en Mis Reportes.', 'exito');
+              if (!usuario) { navigate('/login'); return; }
+              navigate('/cliente/nuevo-ticket');
             }}
             className="bg-accent-yellow text-primary-dark font-extrabold text-sm
               px-6 py-2.5 rounded-xl hover:bg-yellow-400 transition-colors shadow-sm"
