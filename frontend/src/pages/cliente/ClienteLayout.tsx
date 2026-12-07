@@ -24,6 +24,7 @@ const RUTAS_FULL_WIDTH = [
   '/cliente/mis-beneficios',
   '/cliente/mis-compras',
   '/cliente/mis-datos',
+  '/cliente/mis-reportes',
   '/cliente/configuraciones',
 ];
 

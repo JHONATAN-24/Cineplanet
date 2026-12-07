@@ -15,13 +15,14 @@ import { useAuth } from '../../context/AuthContext';
 // ── Imports adicionales ───────────────────────────────────────
 import { useNavigate } from 'react-router-dom';
 
-type Tab = 'beneficios' | 'compras' | 'datos' | 'configuraciones';
+type Tab = 'beneficios' | 'compras' | 'datos' | 'reportes' | 'configuraciones';
 
-const TABS: { id: Tab; label: string; href?: string }[] = [
+const TABS: { id: Tab; label: string; href: string }[] = [
   { id: 'beneficios',      label: 'Mis Beneficios',  href: '/cliente/mis-beneficios'  },
   { id: 'compras',         label: 'Mis Compras',     href: '/cliente/mis-compras'     },
   { id: 'datos',           label: 'Mis Datos',       href: '/cliente/mis-datos'       },
-  { id: 'configuraciones', label: 'Configuraciones', href: '/cliente/configuraciones'  },
+  { id: 'reportes',        label: 'Mis Reportes',    href: '/cliente/mis-reportes'    },
+  { id: 'configuraciones', label: 'Configuraciones', href: '/cliente/configuraciones' },
 ];
 
 // ── Beneficios demo ───────────────────────────────────────────
@@ -140,6 +141,7 @@ export default function MisBeneficios() {
     location.pathname.includes('mis-compras')     ? 'compras'         :
     location.pathname.includes('configuraciones') ? 'configuraciones' :
     location.pathname.includes('mis-datos')       ? 'datos'           :
+    location.pathname.includes('mis-reportes')    ? 'reportes'        :
     location.pathname.includes('perfil')          ? 'datos'           : 'beneficios';
 
   const [tab, setTab] = useState<Tab>(tabInicial);
@@ -274,7 +276,7 @@ export default function MisBeneficios() {
             {TABS.map(({ id, label, href }) => (
               <button
                 key={id}
-                onClick={() => { setTab(id); if (href) navigate(href); }}
+                onClick={() => { setTab(id); navigate(href); }}
                 className={`px-4 py-3 text-sm font-semibold whitespace-nowrap border-b-2 transition-colors min-h-[44px]
                   ${tab === id
                     ? 'border-red-500 text-red-500'
@@ -283,14 +285,6 @@ export default function MisBeneficios() {
                 {label}
               </button>
             ))}
-            {/* Tab Mis Reportes — navega a página separada */}
-            <button
-              onClick={() => navigate('/cliente/mis-reportes')}
-              className="px-4 py-3 text-sm font-semibold whitespace-nowrap border-b-2 border-transparent
-                text-gray-500 hover:text-gray-800 transition-colors min-h-[44px]"
-            >
-              Mis Reportes
-            </button>
           </div>
         </div>
 
