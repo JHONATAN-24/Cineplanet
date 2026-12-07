@@ -16,6 +16,7 @@ import DecorativeBanner from '../../components/layout/DecorativeBanner';
 const TABS = [
   { id: 'beneficios',      label: 'Mis Beneficios',  href: '/cliente/mis-beneficios'  },
   { id: 'compras',         label: 'Mis Compras',     href: '/cliente/mis-compras'     },
+  { id: 'entradas',        label: 'Mis Entradas',    href: '/cliente/mis-entradas'    },
   { id: 'datos',           label: 'Mis Datos',       href: '/cliente/mis-datos'       },
   { id: 'reportes',        label: 'Mis Reportes',    href: '/cliente/mis-reportes'    },
   { id: 'configuraciones', label: 'Configuraciones', href: '/cliente/configuraciones' },
@@ -164,89 +165,98 @@ export default function MisReportes() {
         </div>
 
         {/* ── Contenido: Mis Reportes ───────────────────── */}
-        {reportes.length === 0 ? (
-          <div className="bg-white border border-gray-200 rounded-2xl p-10 flex flex-col items-center gap-4 text-center">
-            <div className="w-16 h-16 rounded-2xl bg-gray-100 flex items-center justify-center">
-              <FileText size={28} className="text-gray-300" aria-hidden="true" />
-            </div>
-            <h2 className="text-base font-bold text-gray-800">Sin reportes aún</h2>
-            <p className="text-sm text-gray-500 max-w-xs leading-relaxed">
-              Cuando uses el botón <strong>"Reportar cobro no reflejado"</strong> en el Centro de Ayuda,
-              tus reportes aparecerán aquí.
-            </p>
-            <Link
-              to="/cliente/faq"
-              className="inline-flex items-center gap-2 mt-2 bg-[#0056b3] text-white font-bold
-                text-sm px-5 py-2.5 rounded-xl hover:bg-[#004494] transition-colors"
-            >
-              <HelpCircle size={16} />
-              Ir al Centro de Ayuda
-            </Link>
-          </div>
-        ) : (
-          <div className="space-y-4">
+        {(() => {
+          // Reportes demo estáticos + reportes reales del usuario
+          const DEMOS = [
+            {
+              id: 'demo-1',
+              titulo: 'Cobro no reflejado',
+              referencia: 'REP-20250601-0001',
+              descripcion: 'Se realizó el cobro de S/ 50.00 por 2 entradas para Horizonte Oscuro (2D) en Cineplanet San Miguel, pero las entradas no llegaron al correo ni al celular.',
+              fecha: '2025-06-01T14:32:00.000Z',
+              estado: 'Resuelto' as const,
+            },
+            {
+              id: 'demo-2',
+              titulo: 'Cobro duplicado',
+              referencia: 'REP-20250618-0002',
+              descripcion: 'Se realizaron dos cobros de S/ 42.00 por la misma compra de una entrada IMAX para Dragones del Sur en Cineplanet Primavera.',
+              fecha: '2025-06-18T10:15:00.000Z',
+              estado: 'En revisión' as const,
+            },
+            {
+              id: 'demo-3',
+              titulo: 'Cobro no reflejado',
+              referencia: 'REP-20250704-0003',
+              descripcion: 'Se realizó el cobro de S/ 68.00 por el Combo Familiar + 2 entradas 2D, sin embargo las entradas no aparecen en la app ni en el correo registrado.',
+              fecha: '2025-07-04T18:50:00.000Z',
+              estado: 'Pendiente' as const,
+            },
+          ];
 
-            {/* Contador */}
-            <div className="flex items-center justify-between">
-              <p className="text-sm text-gray-500">
-                {reportes.length} reporte{reportes.length !== 1 ? 's' : ''} registrado{reportes.length !== 1 ? 's' : ''}
-              </p>
-              <Link to="/cliente/faq"
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 hover:underline">
-                <HelpCircle size={13} />
-                Ir a Ayuda
-              </Link>
-            </div>
+          const todos = [...DEMOS, ...reportes];
 
-            {/* Tarjetas de reportes */}
-            {reportes.map((r) => {
-              const cfg = ESTADO_CONFIG[r.estado];
-              const { Icon } = cfg;
-              return (
-                <div key={r.id} className="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 sm:p-5
-                  hover:border-blue-200 transition-colors">
-                  <div className="flex items-start justify-between gap-3 flex-wrap">
-                    <div className="flex items-start gap-3 min-w-0">
-                      <div className="w-9 h-9 rounded-xl bg-blue-50 flex items-center justify-center shrink-0 mt-0.5">
-                        <FileText size={16} className="text-blue-600" />
+          return (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <p className="text-sm text-gray-500">
+                  {todos.length} reporte{todos.length !== 1 ? 's' : ''} registrado{todos.length !== 1 ? 's' : ''}
+                </p>
+                <Link to="/cliente/faq"
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 hover:underline">
+                  <HelpCircle size={13} />
+                  Ir a Ayuda
+                </Link>
+              </div>
+
+              {todos.map((r) => {
+                const cfg = ESTADO_CONFIG[r.estado];
+                const { Icon } = cfg;
+                return (
+                  <div key={r.id} className="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 sm:p-5
+                    hover:border-blue-200 transition-colors">
+                    <div className="flex items-start justify-between gap-3 flex-wrap">
+                      <div className="flex items-start gap-3 min-w-0">
+                        <div className="w-9 h-9 rounded-xl bg-blue-50 flex items-center justify-center shrink-0 mt-0.5">
+                          <FileText size={16} className="text-blue-600" />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-sm font-bold text-gray-800">{r.titulo}</p>
+                          <p className="text-xs text-gray-400 font-mono mt-0.5">{r.referencia}</p>
+                          <p className="text-xs text-gray-500 mt-1 leading-relaxed line-clamp-2">{r.descripcion}</p>
+                        </div>
                       </div>
-                      <div className="min-w-0">
-                        <p className="text-sm font-bold text-gray-800">{r.titulo}</p>
-                        <p className="text-xs text-gray-400 font-mono mt-0.5">{r.referencia}</p>
-                        <p className="text-xs text-gray-500 mt-1 leading-relaxed line-clamp-2">{r.descripcion}</p>
-                      </div>
+                      <span className={`inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1
+                        rounded-full border shrink-0 ${cfg.clase}`}>
+                        <Icon size={11} />
+                        {cfg.label}
+                      </span>
                     </div>
-                    <span className={`inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1
-                      rounded-full border shrink-0 ${cfg.clase}`}>
-                      <Icon size={11} />
-                      {cfg.label}
-                    </span>
+                    <div className="flex items-center justify-between mt-3 pt-3 border-t border-gray-100">
+                      <span className="text-xs text-gray-400 flex items-center gap-1">
+                        <Clock size={11} />
+                        {formatFecha(r.fecha)}
+                      </span>
+                      <span className="text-xs text-gray-400">
+                        Un especialista revisará tu caso en menos de 15 minutos.
+                      </span>
+                    </div>
                   </div>
-                  <div className="flex items-center justify-between mt-3 pt-3 border-t border-gray-100">
-                    <span className="text-xs text-gray-400 flex items-center gap-1">
-                      <Clock size={11} />
-                      {formatFecha(r.fecha)}
-                    </span>
-                    <span className="text-xs text-gray-400">
-                      Un especialista revisará tu caso en menos de 15 minutos.
-                    </span>
-                  </div>
-                </div>
-              );
-            })}
+                );
+              })}
 
-            {/* CTA */}
-            <div className="mt-4 bg-[#0a1f44] rounded-2xl p-5 text-center">
-              <p className="text-white font-bold text-sm mb-1">¿Tienes otro problema?</p>
-              <p className="text-white/70 text-xs mb-3">Visita el Centro de Ayuda para registrar un nuevo reporte.</p>
-              <Link to="/cliente/faq"
-                className="inline-flex items-center gap-2 bg-yellow-400 text-blue-900
-                  font-extrabold text-sm px-5 py-2 rounded-xl hover:bg-yellow-300 transition-colors">
-                Ir al Centro de Ayuda <ArrowRight size={15} />
-              </Link>
+              <div className="mt-4 bg-[#0a1f44] rounded-2xl p-5 text-center">
+                <p className="text-white font-bold text-sm mb-1">¿Tienes otro problema?</p>
+                <p className="text-white/70 text-xs mb-3">Visita el Centro de Ayuda para registrar un nuevo reporte.</p>
+                <Link to="/cliente/faq"
+                  className="inline-flex items-center gap-2 bg-yellow-400 text-blue-900
+                    font-extrabold text-sm px-5 py-2 rounded-xl hover:bg-yellow-300 transition-colors">
+                  Ir al Centro de Ayuda <ArrowRight size={15} />
+                </Link>
+              </div>
             </div>
-          </div>
-        )}
+          );
+        })()}
       </div>
 
       {/* ── Footer ───────────────────────────────────────── */}

@@ -15,11 +15,12 @@ import { useAuth } from '../../context/AuthContext';
 // ── Imports adicionales ───────────────────────────────────────
 import { useNavigate } from 'react-router-dom';
 
-type Tab = 'beneficios' | 'compras' | 'datos' | 'reportes' | 'configuraciones';
+type Tab = 'beneficios' | 'compras' | 'entradas' | 'datos' | 'reportes' | 'configuraciones';
 
 const TABS: { id: Tab; label: string; href: string }[] = [
   { id: 'beneficios',      label: 'Mis Beneficios',  href: '/cliente/mis-beneficios'  },
   { id: 'compras',         label: 'Mis Compras',     href: '/cliente/mis-compras'     },
+  { id: 'entradas',        label: 'Mis Entradas',    href: '/cliente/mis-entradas'    },
   { id: 'datos',           label: 'Mis Datos',       href: '/cliente/mis-datos'       },
   { id: 'reportes',        label: 'Mis Reportes',    href: '/cliente/mis-reportes'    },
   { id: 'configuraciones', label: 'Configuraciones', href: '/cliente/configuraciones' },
@@ -139,6 +140,7 @@ export default function MisBeneficios() {
   // Detectar tab inicial según ruta
   const tabInicial: Tab =
     location.pathname.includes('mis-compras')     ? 'compras'         :
+    location.pathname.includes('mis-entradas')    ? 'entradas'        :
     location.pathname.includes('configuraciones') ? 'configuraciones' :
     location.pathname.includes('mis-datos')       ? 'datos'           :
     location.pathname.includes('mis-reportes')    ? 'reportes'        :
@@ -368,31 +370,122 @@ export default function MisBeneficios() {
         ════════════════════════════════════════════════ */}
         {tab === 'compras' && (
           <div className="animate-fade-in">
-            {/* Tabla vacía estilo Cineplanet */}
             <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="bg-gray-50 border-b border-gray-200">
                     <th className="text-left px-4 py-3 text-xs font-bold text-gray-400 uppercase">Fecha</th>
+                    <th className="text-left px-4 py-3 text-xs font-bold text-gray-400 uppercase">Tipo</th>
                     <th className="text-left px-4 py-3 text-xs font-bold text-gray-400 uppercase hidden sm:table-cell">Descripción</th>
-                    <th className="text-left px-4 py-3 text-xs font-bold text-gray-400 uppercase hidden md:table-cell">Cine</th>
+                    <th className="text-left px-4 py-3 text-xs font-bold text-gray-400 uppercase hidden lg:table-cell">Cine / Punto</th>
                     <th className="text-right px-4 py-3 text-xs font-bold text-gray-400 uppercase">Total</th>
                     <th className="text-center px-4 py-3 text-xs font-bold text-gray-400 uppercase">Estado</th>
                   </tr>
                 </thead>
                 <tbody>
-                  <tr>
-                    {/* Mensaje vacío centrado en una sola fila */}
-                    <td colSpan={5} className="px-4 py-10 text-center text-sm text-gray-400">
-                      No hay transacciones registradas.
-                    </td>
-                  </tr>
+                  {[
+                    {
+                      fecha: '06/07/2025',
+                      tipo: 'Entradas', tipoColor: 'bg-blue-100 text-blue-700',
+                      desc: 'Horizonte Oscuro · 2D · 2 entradas',
+                      lugar: 'CP San Miguel',
+                      total: 'S/ 50.00',
+                      estado: 'Completado', estadoColor: 'bg-green-100 text-green-700',
+                    },
+                    {
+                      fecha: '05/07/2025',
+                      tipo: 'Dulcería', tipoColor: 'bg-orange-100 text-orange-700',
+                      desc: 'Combo Grande + 2 Chocobares + Agua',
+                      lugar: 'CP San Miguel',
+                      total: 'S/ 38.50',
+                      estado: 'Completado', estadoColor: 'bg-green-100 text-green-700',
+                    },
+                    {
+                      fecha: '01/07/2025',
+                      tipo: 'Entradas', tipoColor: 'bg-blue-100 text-blue-700',
+                      desc: 'Dragones del Sur · IMAX · 1 entrada',
+                      lugar: 'CP Primavera',
+                      total: 'S/ 42.00',
+                      estado: 'Completado', estadoColor: 'bg-green-100 text-green-700',
+                    },
+                    {
+                      fecha: '28/06/2025',
+                      tipo: 'Promoción', tipoColor: 'bg-purple-100 text-purple-700',
+                      desc: 'PROMO2X1 — 2 entradas 2D Martes',
+                      lugar: 'CP Primavera',
+                      total: 'S/ 25.00',
+                      estado: 'Completado', estadoColor: 'bg-green-100 text-green-700',
+                    },
+                    {
+                      fecha: '25/06/2025',
+                      tipo: 'Dulcería', tipoColor: 'bg-orange-100 text-orange-700',
+                      desc: 'Combo Familiar XL + 4 Palomitas medianas',
+                      lugar: 'CP San Miguel',
+                      total: 'S/ 55.00',
+                      estado: 'Completado', estadoColor: 'bg-green-100 text-green-700',
+                    },
+                    {
+                      fecha: '20/06/2025',
+                      tipo: 'Promoción', tipoColor: 'bg-purple-100 text-purple-700',
+                      desc: 'DESC20 — Descuento 20% entrada IMAX',
+                      lugar: 'CP Arequipa',
+                      total: 'S/ 33.60',
+                      estado: 'Completado', estadoColor: 'bg-green-100 text-green-700',
+                    },
+                    {
+                      fecha: '18/06/2025',
+                      tipo: 'Entradas', tipoColor: 'bg-blue-100 text-blue-700',
+                      desc: 'Tormenta Digital · Subtitulada · 2 entradas',
+                      lugar: 'CP Callao',
+                      total: 'S/ 64.00',
+                      estado: 'Reembolsado', estadoColor: 'bg-amber-100 text-amber-700',
+                    },
+                    {
+                      fecha: '10/06/2025',
+                      tipo: 'Entradas', tipoColor: 'bg-blue-100 text-blue-700',
+                      desc: 'Amor en Pausa · Español · 2 entradas',
+                      lugar: 'CP Primavera',
+                      total: 'S/ 50.00',
+                      estado: 'Completado', estadoColor: 'bg-green-100 text-green-700',
+                    },
+                  ].map((c, i) => (
+                    <tr key={i} className="border-b border-gray-100 last:border-0 hover:bg-gray-50 transition-colors">
+                      <td className="px-4 py-3 text-xs text-gray-500 whitespace-nowrap">{c.fecha}</td>
+                      <td className="px-4 py-3">
+                        <span className={`inline-block text-[10px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap ${c.tipoColor}`}>
+                          {c.tipo}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-sm text-gray-700 hidden sm:table-cell">{c.desc}</td>
+                      <td className="px-4 py-3 text-xs text-gray-500 hidden lg:table-cell">{c.lugar}</td>
+                      <td className="px-4 py-3 text-sm font-bold text-gray-800 text-right whitespace-nowrap">{c.total}</td>
+                      <td className="px-4 py-3 text-center">
+                        <span className={`inline-block text-[10px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap ${c.estadoColor}`}>
+                          {c.estado}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
 
-            {/* CTA para ir a comprar */}
-            <div className="mt-6 flex justify-center">
+            {/* Resumen rápido por tipo */}
+            <div className="mt-4 grid grid-cols-3 gap-3">
+              {[
+                { tipo: 'Entradas',   color: 'bg-blue-50   border-blue-200',   texto: 'text-blue-700',   total: 'S/ 206.00', cant: 4 },
+                { tipo: 'Dulcería',   color: 'bg-orange-50 border-orange-200', texto: 'text-orange-700', total: 'S/ 93.50',  cant: 2 },
+                { tipo: 'Promociones',color: 'bg-purple-50 border-purple-200', texto: 'text-purple-700', total: 'S/ 58.60',  cant: 2 },
+              ].map(({ tipo, color, texto, total, cant }) => (
+                <div key={tipo} className={`border rounded-xl p-3 ${color}`}>
+                  <p className={`text-xs font-bold ${texto}`}>{tipo}</p>
+                  <p className="text-lg font-extrabold text-gray-800 mt-0.5">{total}</p>
+                  <p className="text-xs text-gray-500">{cant} compra{cant !== 1 ? 's' : ''}</p>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-5 flex justify-center">
               <Link
                 to="/peliculas"
                 className="inline-flex items-center gap-2 bg-[#0056b3] text-white font-bold text-sm
