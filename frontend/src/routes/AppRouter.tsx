@@ -53,6 +53,7 @@ import MiPerfilPage         from '../pages/cliente/MiPerfilPage';
 import LibroReclamacionesPage   from '../pages/cliente/LibroReclamacionesPage';
 import MisReclamacionesPage     from '../pages/cliente/MisReclamacionesPage';
 import DetalleReclamoClientePage from '../pages/cliente/DetalleReclamoClientePage';
+import MisBeneficios             from '../pages/cliente/MisBeneficios';
 
 // ── Responsable de sede ───────────────────────────────────────
 import SedeLayout           from '../pages/sede/SedeLayout';
@@ -126,6 +127,9 @@ export default function AppRouter() {
         <Route path="libro-reclamaciones"   element={<LibroReclamacionesPage />} />
         <Route path="mis-reclamaciones"     element={<MisReclamacionesPage />} />
         <Route path="mis-reclamaciones/:id" element={<DetalleReclamoClientePage />} />
+        <Route path="mis-beneficios"        element={<MisBeneficios />} />
+        <Route path="mis-compras"           element={<MisBeneficios />} />
+        <Route path="configuraciones"       element={<MisBeneficios />} />
       </Route>
 
       {/* ── Responsable de sede ──────────────────────────── */}

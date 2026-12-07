@@ -1,6 +1,7 @@
 // ============================================================
 // Configuración de cliente Supabase (Backend)
 // ============================================================
+
 import { createClient } from '@supabase/supabase-js';
 import { Database } from '../types/database.types';
 

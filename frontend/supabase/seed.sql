@@ -118,33 +118,63 @@ INSERT INTO articulos_faq (titulo, contenido, categoria, tags, vistas, util, act
 ON CONFLICT DO NOTHING;
 
 -- ══════════════════════════════════════════════════════════════
--- 5. PELÍCULAS DE BOLETERÍA (6 películas activas)
+-- 5. PELÍCULAS DE BOLETERÍA (6 películas)
+-- Campos alineados con clase Pelicula:
+--   codigo, titulo, descripcion, genero, clasificacion,
+--   duracion, director, actores, idioma, subtitulos, estado
 -- ══════════════════════════════════════════════════════════════
 
-INSERT INTO peliculas_boleteria (id, titulo, duracion_min, clasificacion, sinopsis, formatos, idioma, genero, activo) VALUES
-  ('33333333-3333-3333-3333-333333333001', 'Horizonte Oscuro', 128, '+14', 
+INSERT INTO peliculas_boleteria
+  (id, codigo, titulo, descripcion, genero, clasificacion, duracion, director, actores, formatos, idioma, subtitulos, estado)
+VALUES
+  ('33333333-3333-3333-3333-333333333001',
+   'CP-001', 'Horizonte Oscuro',
    'Un piloto de combate descubre una conspiración global al borde del colapso.',
-   ARRAY['2D','3D']::formato_funcion[], 'Español', 'Acción / Suspenso', true),
-  
-  ('33333333-3333-3333-3333-333333333002', 'El Último Portal', 115, 'PG',
+   'Acción / Suspenso', '+14', 128,
+   'Alejandro Torres',
+   ARRAY['Diego Valverde', 'Camila Reyes', 'Marco Fuentes'],
+   ARRAY['2D','3D']::formato_funcion[], 'Español', false, 'En cartelera'),
+
+  ('33333333-3333-3333-3333-333333333002',
+   'CP-002', 'El Último Portal',
    'Un grupo de exploradores halla un portal interdimensional en los Andes peruanos.',
-   ARRAY['2D','3D','IMAX']::formato_funcion[], 'Subtitulada', 'Aventura / Ciencia ficción', true),
-  
-  ('33333333-3333-3333-3333-333333333003', 'Dragones del Sur', 102, 'ATP',
+   'Aventura / Ciencia ficción', 'PG', 115,
+   'Sofía Mendoza',
+   ARRAY['Andrés Castillo', 'Lucía Vargas', 'Roberto Inca'],
+   ARRAY['2D','3D','IMAX']::formato_funcion[], 'Subtitulada', true, 'En cartelera'),
+
+  ('33333333-3333-3333-3333-333333333003',
+   'CP-003', 'Dragones del Sur',
    'Una niña descubre que su abuelo cuida a los últimos dragones de Sudamérica.',
-   ARRAY['2D','3D']::formato_funcion[], 'Español', 'Animación / Familia', true),
-  
-  ('33333333-3333-3333-3333-333333333004', 'Tormenta Digital', 118, '+14',
+   'Animación / Familia', 'ATP', 102,
+   'Carlos Pizarro',
+   ARRAY['Valentina Cruz', 'Miguel Ángel Torres'],
+   ARRAY['2D','3D']::formato_funcion[], 'Español', false, 'En cartelera'),
+
+  ('33333333-3333-3333-3333-333333333004',
+   'CP-004', 'Tormenta Digital',
    'Un hacker se convierte en el único capaz de detener un ciberataque mundial.',
-   ARRAY['2D']::formato_funcion[], 'Subtitulada', 'Thriller / Tecnología', true),
-  
-  ('33333333-3333-3333-3333-333333333005', 'Amor en Pausa', 95, 'PG',
+   'Thriller / Tecnología', '+14', 118,
+   'James Whitfield',
+   ARRAY['Kevin Park', 'Elena Russo', 'Omar Hassan'],
+   ARRAY['2D']::formato_funcion[], 'Subtitulada', true, 'En cartelera'),
+
+  ('33333333-3333-3333-3333-333333333005',
+   'CP-005', 'Amor en Pausa',
    'Dos personas se conocen en una app de citas y descubren que ya se cruzaron antes.',
-   ARRAY['2D']::formato_funcion[], 'Español', 'Comedia romántica', true),
-  
-  ('33333333-3333-3333-3333-333333333006', 'Proyecto Génesis', 142, '+18',
+   'Comedia romántica', 'PG', 95,
+   'María José Flores',
+   ARRAY['Sebastián Ramos', 'Ana Paula Díaz'],
+   ARRAY['2D']::formato_funcion[], 'Español', false, 'En cartelera'),
+
+  ('33333333-3333-3333-3333-333333333006',
+   'CP-006', 'Proyecto Génesis',
    'Un científico crea vida artificial y pierde el control sobre su propia creación.',
-   ARRAY['2D','IMAX']::formato_funcion[], 'Subtitulada', 'Ciencia ficción / Drama', true)
+   'Ciencia ficción / Drama', '+18', 142,
+   'David Chen',
+   ARRAY['Nathan Cole', 'Yuki Tanaka', 'Dr. Victor Steele'],
+   ARRAY['2D','IMAX']::formato_funcion[], 'Subtitulada', true, 'Próximamente')
+
 ON CONFLICT (id) DO NOTHING;
 
 -- ══════════════════════════════════════════════════════════════

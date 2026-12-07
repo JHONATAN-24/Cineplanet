@@ -4,11 +4,23 @@ import { AppError } from '../middleware/errorHandler';
 import { AuthRequest } from '../middleware/auth';
 
 export const listarPeliculas = async (req: AuthRequest, res: Response) => {
-  const { data, error } = await supabaseAdmin
+  const { estado, genero } = req.query;
+
+  let query = supabaseAdmin
     .from('peliculas_boleteria')
-    .select('*')
-    .eq('activo', true)
-    .order('titulo');
+    .select('id, codigo, titulo, descripcion, genero, clasificacion, duracion, director, actores, formatos, idioma, subtitulos, estado')
+    .order('codigo');
+
+  // Por defecto solo las que están en cartelera o próximamente
+  if (estado) {
+    query = query.eq('estado', estado);
+  } else {
+    query = query.in('estado', ['En cartelera', 'Próximamente']);
+  }
+
+  if (genero) query = query.ilike('genero', `%${genero}%`);
+
+  const { data, error } = await query;
 
   if (error) throw new AppError(500, 'Error al listar películas');
 
@@ -23,9 +35,10 @@ export const listarFunciones = async (req: AuthRequest, res: Response) => {
     .from('funciones')
     .select(`
       *,
-      sala:salas(id, nombre, capacidad),
-      pelicula:peliculas_boleteria(id, titulo, duracion, clasificacion, formato)
-    `);
+      sala:salas(id, numero, aforo, tipo),
+      pelicula:peliculas_boleteria(id, titulo, duracion, clasificacion, formatos)
+    `)
+    .neq('estado', 'cancelada');
 
   if (user.rol === 'empleado' || user.rol === 'responsable_sede') {
     query = query.eq('sede_id', user.sedeId);
@@ -35,15 +48,10 @@ export const listarFunciones = async (req: AuthRequest, res: Response) => {
 
   if (peliculaId) query = query.eq('pelicula_id', peliculaId);
   if (fecha) {
-    const fechaInicio = new Date(fecha as string);
-    const fechaFin = new Date(fechaInicio);
-    fechaFin.setDate(fechaFin.getDate() + 1);
-    query = query
-      .gte('fecha_hora', fechaInicio.toISOString())
-      .lt('fecha_hora', fechaFin.toISOString());
+    query = query.eq('fecha_inicio', fecha as string);
   }
 
-  query = query.order('fecha_hora');
+  query = query.order('fecha_hora_inicio');
 
   const { data, error } = await query;
 
@@ -59,15 +67,23 @@ export const obtenerFuncion = async (req: AuthRequest, res: Response) => {
     .from('funciones')
     .select(`
       *,
-      sala:salas(id, nombre, capacidad, butacas_por_fila, filas),
-      pelicula:peliculas_boleteria(id, titulo, duracion, clasificacion, formato, sinopsis)
+      sala:salas(id, numero, aforo, tipo, filas, columnas),
+      pelicula:peliculas_boleteria(id, titulo, duracion, clasificacion, formatos, descripcion, director, actores)
     `)
     .eq('id', id)
     .single();
 
   if (error) throw new AppError(404, 'Función no encontrada');
 
-  res.json({ ok: true, data: funcion });
+  // Traer butacas de esta función (tabla nueva)
+  const { data: butacas } = await supabaseAdmin
+    .from('butacas')
+    .select('id, fila, numero, codigo, estado')
+    .eq('funcion_id', id)
+    .order('fila')
+    .order('numero');
+
+  res.json({ ok: true, data: { ...funcion, butacas: butacas || [] } });
 };
 
 export const listarSalas = async (req: AuthRequest, res: Response) => {
@@ -77,13 +93,13 @@ export const listarSalas = async (req: AuthRequest, res: Response) => {
     throw new AppError(400, 'Usuario sin sede asignada');
   }
 
-  // Columna correcta: activa (no activo)
+  // Columnas actualizadas: numero, aforo, tipo (según clase Sala del amigo)
   const { data, error } = await supabaseAdmin
     .from('salas')
-    .select('*')
+    .select('id, numero, aforo, tipo, filas, columnas, activa')
     .eq('sede_id', user.sedeId)
     .eq('activa', true)
-    .order('nombre');
+    .order('numero');
 
   if (error) throw new AppError(500, 'Error al listar salas');
 
@@ -156,32 +172,31 @@ export const crearVenta = async (req: AuthRequest, res: Response) => {
     .eq('estado', 'abierto')
     .single();
 
-  if (turnoError || !turno) {
-    throw new AppError(400, 'No tienes un turno de caja abierto');
+  if (turnoError || !turno) throw new AppError(400, 'No tienes un turno de caja abierto');
+
+  // Verificar butacas en la tabla butacas (nueva estructura)
+  const butacaIds: string[] = butacas.map((b: any) => b.butaca_id);
+
+  const { data: butacasDB, error: butacasError } = await supabaseAdmin
+    .from('butacas')
+    .select('id, fila, numero, codigo, estado')
+    .in('id', butacaIds)
+    .eq('funcion_id', funcion_id);
+
+  if (butacasError || !butacasDB || butacasDB.length !== butacaIds.length) {
+    throw new AppError(400, 'Una o más butacas no encontradas para esta función');
   }
 
-  // Obtener función y verificar disponibilidad
-  const { data: funcion, error: funcionError } = await supabaseAdmin
-    .from('funciones')
-    .select('*, sala:salas(capacidad)')
-    .eq('id', funcion_id)
-    .single();
-
-  if (funcionError || !funcion) throw new AppError(404, 'Función no encontrada');
-
-  const butacasOcupadas: string[] = funcion.butacas_ocupadas || [];
-  const butacasSolicitadas: string[] = butacas.map((b: any) => b.numero);
-
-  const conflicto = butacasSolicitadas.some((b) => butacasOcupadas.includes(b));
-  if (conflicto) {
-    throw new AppError(400, 'Una o más butacas ya están ocupadas');
+  const ocupadas = butacasDB.filter((b: any) => b.estado !== 'disponible');
+  if (ocupadas.length > 0) {
+    const codigos = ocupadas.map((b: any) => b.codigo).join(', ');
+    throw new AppError(400, `Butacas no disponibles: ${codigos}`);
   }
 
   // Calcular totales
   const subtotal: number = butacas.reduce((sum: number, b: any) => sum + Number(b.precio), 0);
   let descuento = 0;
 
-  // Columnas correctas de promociones: tipo, valor
   if (promocion_id) {
     const { data: promo } = await supabaseAdmin
       .from('promociones')
@@ -190,18 +205,15 @@ export const crearVenta = async (req: AuthRequest, res: Response) => {
       .single();
 
     if (promo) {
-      if (promo.tipo === 'porcentaje') {
-        descuento = subtotal * (promo.valor / 100);
-      } else {
-        // monto_fijo
-        descuento = promo.valor;
-      }
+      descuento = promo.tipo === 'porcentaje'
+        ? subtotal * (promo.valor / 100)
+        : promo.valor;
     }
   }
 
   const total = subtotal - descuento;
 
-  // Crear venta — tabla correcta: ventas
+  // Crear venta
   const { data: venta, error: ventaError } = await supabaseAdmin
     .from('ventas')
     .insert({
@@ -212,35 +224,38 @@ export const crearVenta = async (req: AuthRequest, res: Response) => {
       subtotal,
       descuento,
       total,
-      estado: 'completada',
+      dni_cliente: cliente_documento || null,
+      nombre_cliente: cliente_nombre || null,
+      pagos,
     })
     .select()
     .single();
 
   if (ventaError) throw new AppError(500, 'Error al crear venta');
 
-  // Insertar detalles en tabla separada: detalles_venta
-  const detallesInsert = butacas.map((b: any) => ({
+  // Crear entradas (una por butaca, reemplaza detalles_venta)
+  const entradasInsert = butacas.map((b: any, i: number) => ({
     venta_id: venta.id,
-    butaca_id: b.numero, // se guarda como texto hasta vincular con tabla butacas
+    butaca_id: b.butaca_id,
     tipo_entrada: b.tipo_entrada,
     precio: b.precio,
+    numero_boleto: `${venta.id.substring(0, 8).toUpperCase()}-${String(i + 1).padStart(2, '0')}`,
+    codigo_qr: `QR-${venta.id}-${b.butaca_id}`,
   }));
 
-  const { error: detallesError } = await supabaseAdmin
-    .from('detalles_venta')
-    .insert(detallesInsert);
+  const { error: entradasError } = await supabaseAdmin
+    .from('entradas')
+    .insert(entradasInsert);
 
-  if (detallesError) throw new AppError(500, 'Error al guardar detalles de venta');
+  if (entradasError) throw new AppError(500, 'Error al registrar entradas');
 
-  // Marcar butacas como ocupadas en la función
-  const nuevasButacasOcupadas = [...butacasOcupadas, ...butacasSolicitadas];
+  // Marcar butacas como ocupadas
   await supabaseAdmin
-    .from('funciones')
-    .update({ butacas_ocupadas: nuevasButacasOcupadas })
-    .eq('id', funcion_id);
+    .from('butacas')
+    .update({ estado: 'ocupada' })
+    .in('id', butacaIds);
 
-  // Registrar movimientos de caja — columnas correctas: tipo, monto, metodo_pago, venta_id
+  // Registrar movimientos de caja
   for (const pago of pagos) {
     await supabaseAdmin
       .from('movimientos_caja')
@@ -250,15 +265,15 @@ export const crearVenta = async (req: AuthRequest, res: Response) => {
         monto: pago.monto,
         metodo_pago: pago.metodo,
         venta_id: venta.id,
+        empleado_id: user.id,
       });
   }
 
-  // Incrementar uso de promoción si aplica
   if (promocion_id) {
     await supabaseAdmin.rpc('incrementar_uso_promocion', { promo_id: promocion_id });
   }
 
-  res.status(201).json({ ok: true, data: { venta, detalles: detallesInsert } });
+  res.status(201).json({ ok: true, data: { venta, entradas: entradasInsert } });
 };
 
 export const listarVentasTurno = async (req: AuthRequest, res: Response) => {
@@ -275,20 +290,23 @@ export const listarVentasTurno = async (req: AuthRequest, res: Response) => {
     throw new AppError(400, 'No tienes un turno de caja abierto');
   }
 
-  // Tabla correcta: ventas
+  // Tabla correcta: ventas con entradas
   const { data, error } = await supabaseAdmin
     .from('ventas')
     .select(`
       *,
-      detalles:detalles_venta(*),
+      entradas:entradas(
+        id, tipo_entrada, precio, numero_boleto, codigo_qr, canjeada,
+        butaca:butacas(fila, numero, codigo)
+      ),
       funcion:funciones(
-        fecha_hora,
-        sala:salas(nombre),
+        fecha_inicio, hora_inicio,
+        sala:salas(numero, tipo),
         pelicula:peliculas_boleteria(titulo)
       )
     `)
     .eq('turno_id', turno.id)
-    .order('created_at', { ascending: false });
+    .order('fecha', { ascending: false });
 
   if (error) throw new AppError(500, 'Error al listar ventas');
 

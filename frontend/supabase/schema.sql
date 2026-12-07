@@ -136,18 +136,28 @@ CREATE INDEX idx_faq_categoria ON articulos_faq(categoria);
 CREATE INDEX idx_faq_tags ON articulos_faq USING GIN(tags);
 
 -- PELÍCULAS (sin dependencias)
+-- Estructura alineada con clase Pelicula:
+--   codigo, titulo, descripcion, genero, clasificacion,
+--   duracion, director, actores, idioma, subtitulos, estado
 CREATE TABLE peliculas_boleteria (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-  titulo TEXT NOT NULL,
-  duracion_min INT NOT NULL,
+  id            UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  codigo        TEXT UNIQUE NOT NULL,          -- ej: CP-001
+  titulo        TEXT NOT NULL,
+  descripcion   TEXT,                          -- antes: sinopsis
+  genero        TEXT,
   clasificacion clasificacion_pelicula NOT NULL,
-  sinopsis TEXT,
-  formatos formato_funcion[] NOT NULL,
-  idioma idioma_funcion NOT NULL,
-  genero TEXT,
-  activo BOOLEAN DEFAULT true,
+  duracion      INT NOT NULL,                  -- en minutos (antes: duracion_min)
+  director      TEXT,
+  actores       TEXT[] DEFAULT '{}',           -- List<String> actores
+  formatos      formato_funcion[] NOT NULL,
+  idioma        idioma_funcion NOT NULL,
+  subtitulos    BOOLEAN DEFAULT false,
+  estado        TEXT NOT NULL DEFAULT 'En cartelera'
+                CHECK (estado IN ('En cartelera', 'Próximamente', 'Retirada')),
   fecha_creacion TIMESTAMPTZ DEFAULT NOW()
 );
+CREATE INDEX idx_peliculas_estado  ON peliculas_boleteria(estado);
+CREATE INDEX idx_peliculas_codigo  ON peliculas_boleteria(codigo);
 
 -- SALAS (referencia sedes)
 CREATE TABLE salas (
