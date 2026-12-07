@@ -5,6 +5,7 @@ import { BrowserRouter } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { TicketsProvider } from './context/TicketsContext';
 import { ToastProvider } from './context/ToastContext';
+import { ReportesProvider } from './context/ReportesContext';
 import { inicializarSeed } from './services/seedService';
 import AppRouter from './routes/AppRouter';
 
@@ -17,7 +18,9 @@ export default function App() {
       <ToastProvider>
         <AuthProvider>
           <TicketsProvider>
-            <AppRouter />
+            <ReportesProvider>
+              <AppRouter />
+            </ReportesProvider>
           </TicketsProvider>
         </AuthProvider>
       </ToastProvider>

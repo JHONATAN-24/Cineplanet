@@ -12,13 +12,16 @@ import {
 import { useAuth } from '../../context/AuthContext';
 
 // ── Tipos ─────────────────────────────────────────────────────
+// ── Imports adicionales ───────────────────────────────────────
+import { useNavigate } from 'react-router-dom';
+
 type Tab = 'beneficios' | 'compras' | 'datos' | 'configuraciones';
 
-const TABS: { id: Tab; label: string }[] = [
-  { id: 'beneficios',      label: 'Mis Beneficios'  },
-  { id: 'compras',         label: 'Mis Compras'     },
-  { id: 'datos',           label: 'Mis Datos'       },
-  { id: 'configuraciones', label: 'Configuraciones' },
+const TABS: { id: Tab; label: string; href?: string }[] = [
+  { id: 'beneficios',      label: 'Mis Beneficios',  href: '/cliente/mis-beneficios'  },
+  { id: 'compras',         label: 'Mis Compras',     href: '/cliente/mis-compras'     },
+  { id: 'datos',           label: 'Mis Datos',       href: '/cliente/mis-datos'       },
+  { id: 'configuraciones', label: 'Configuraciones', href: '/cliente/configuraciones'  },
 ];
 
 // ── Beneficios demo ───────────────────────────────────────────
@@ -130,11 +133,13 @@ function TabConfiguraciones() {
 export default function MisBeneficios() {
   const { usuario } = useAuth();
   const location    = useLocation();
+  const navigate    = useNavigate();
 
   // Detectar tab inicial según ruta
   const tabInicial: Tab =
     location.pathname.includes('mis-compras')     ? 'compras'         :
     location.pathname.includes('configuraciones') ? 'configuraciones' :
+    location.pathname.includes('mis-datos')       ? 'datos'           :
     location.pathname.includes('perfil')          ? 'datos'           : 'beneficios';
 
   const [tab, setTab] = useState<Tab>(tabInicial);
@@ -266,10 +271,10 @@ export default function MisBeneficios() {
         {/* ── Tabs ─────────────────────────────────────── */}
         <div className="border-b border-gray-200 mb-8">
           <div className="flex overflow-x-auto scrollbar-none">
-            {TABS.map(({ id, label }) => (
+            {TABS.map(({ id, label, href }) => (
               <button
                 key={id}
-                onClick={() => setTab(id)}
+                onClick={() => { setTab(id); if (href) navigate(href); }}
                 className={`px-4 py-3 text-sm font-semibold whitespace-nowrap border-b-2 transition-colors min-h-[44px]
                   ${tab === id
                     ? 'border-red-500 text-red-500'
@@ -278,6 +283,14 @@ export default function MisBeneficios() {
                 {label}
               </button>
             ))}
+            {/* Tab Mis Reportes — navega a página separada */}
+            <button
+              onClick={() => navigate('/cliente/mis-reportes')}
+              className="px-4 py-3 text-sm font-semibold whitespace-nowrap border-b-2 border-transparent
+                text-gray-500 hover:text-gray-800 transition-colors min-h-[44px]"
+            >
+              Mis Reportes
+            </button>
           </div>
         </div>
 

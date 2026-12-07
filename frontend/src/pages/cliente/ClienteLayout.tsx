@@ -23,6 +23,7 @@ const NAV_LINKS = [
 const RUTAS_FULL_WIDTH = [
   '/cliente/mis-beneficios',
   '/cliente/mis-compras',
+  '/cliente/mis-datos',
   '/cliente/configuraciones',
 ];
 

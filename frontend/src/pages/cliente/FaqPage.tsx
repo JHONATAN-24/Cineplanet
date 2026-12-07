@@ -2,12 +2,15 @@
 // FAQ — responsive, buscador, categorías, acordeones
 // ============================================================
 import { useState, useEffect } from 'react';
-import { HelpCircle, Search, ChevronDown, ChevronUp, ThumbsUp, ArrowRight } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { HelpCircle, Search, ChevronDown, ChevronUp, ThumbsUp, ArrowRight, CheckCircle2 } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
 import { listarFaqs, buscarFaqs } from '../../services/faqService';
 import type { ArticuloFAQ, CategoriaFAQ } from '../../types';
 import Spinner from '../../components/ui/Spinner';
 import Button from '../../components/ui/Button';
+import { useReportes } from '../../context/ReportesContext';
+import { useAuth } from '../../context/AuthContext';
+import { useToast } from '../../context/ToastContext';
 
 const CATEGORIAS: { valor: CategoriaFAQ | ''; label: string; color: string }[] = [
   { valor: '',            label: 'Todas',          color: 'bg-primary/10 text-primary border-primary/20' },
@@ -23,6 +26,12 @@ export default function FaqPage() {
   const [busqueda, setBusqueda] = useState('');
   const [categoria, setCategoria] = useState<CategoriaFAQ | ''>('');
   const [abiertos, setAbiertos] = useState<Set<string>>(new Set());
+  const [reporteEnviado, setReporteEnviado] = useState(false);
+
+  const { agregarReporte } = useReportes();
+  const { usuario } = useAuth();
+  const { mostrar } = useToast();
+  const navigate = useNavigate();
 
   useEffect(() => {
     listarFaqs()
@@ -130,9 +139,46 @@ export default function FaqPage() {
         <p className="text-white/70 text-xs sm:text-sm mb-4 leading-relaxed">
           Registra tu reclamo y un especialista te ayudará en menos de 15 minutos.
         </p>
-        <Link to="/cliente/nuevo-ticket">
-          <Button variante="cta">Reportar cobro no reflejado</Button>
-        </Link>
+
+        {reporteEnviado ? (
+          /* Confirmación */
+          <div className="flex flex-col items-center gap-3">
+            <div className="flex items-center gap-2 text-accent-yellow font-bold text-sm">
+              <CheckCircle2 size={18} />
+              ¡Reporte registrado correctamente!
+            </div>
+            <p className="text-white/60 text-xs">
+              Puedes verlo en <strong className="text-white">Mis Reportes</strong> dentro de tu perfil.
+            </p>
+            <button
+              onClick={() => navigate('/cliente/mis-reportes')}
+              className="mt-1 bg-accent-yellow text-primary-dark font-extrabold text-sm
+                px-5 py-2 rounded-xl hover:bg-yellow-400 transition-colors"
+            >
+              Ver mis reportes →
+            </button>
+          </div>
+        ) : (
+          /* Botón reportar */
+          <button
+            onClick={() => {
+              if (!usuario) {
+                navigate('/login');
+                return;
+              }
+              agregarReporte(
+                'Cobro no reflejado',
+                'El cliente reportó un cobro realizado sin recibir la entrada o QR correspondiente. Registrado desde el Centro de Ayuda.'
+              );
+              setReporteEnviado(true);
+              mostrar('Reporte enviado. Puedes verlo en Mis Reportes.', 'exito');
+            }}
+            className="bg-accent-yellow text-primary-dark font-extrabold text-sm
+              px-6 py-2.5 rounded-xl hover:bg-yellow-400 transition-colors shadow-sm"
+          >
+            Reportar cobro no reflejado
+          </button>
+        )}
       </div>
     </div>
   );

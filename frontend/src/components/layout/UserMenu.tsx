@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
   ChevronDown, LogOut, UserCircle2, HelpCircle,
-  Gift, ShoppingBag, Settings, User,
+  Gift, ShoppingBag, Settings, User, FileText,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
@@ -48,7 +48,8 @@ export default function UserMenu({ variante = 'clara' }: Props) {
   const opcionesCliente = [
     { label: 'Mis Beneficios',  href: '/cliente/mis-beneficios',  Icon: Gift },
     { label: 'Mis Compras',     href: '/cliente/mis-compras',     Icon: ShoppingBag },
-    { label: 'Mis Datos',       href: '/cliente/perfil',          Icon: User },
+    { label: 'Mis Datos',       href: '/cliente/mis-datos',       Icon: User },
+    { label: 'Mis Reportes',    href: '/cliente/mis-reportes',    Icon: FileText },
     { label: 'Configuraciones', href: '/cliente/configuraciones',  Icon: Settings },
   ];
 
