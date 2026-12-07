@@ -3,6 +3,7 @@
 // Cartelera con panel de filtros lateral + grilla de pósters
 // ============================================================
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Film, SlidersHorizontal, Plus, Minus } from 'lucide-react';
 
 // ── Datos mock ────────────────────────────────────────────────
@@ -87,8 +88,10 @@ function FiltroSeccion({ titulo, opciones, seleccionadas, onToggle }: {
 
 // ── Subcomponente: tarjeta de película ────────────────────────
 function TarjetaPelicula({ pelicula }: { pelicula: Pelicula }) {
+  const navigate = useNavigate();
+
   return (
-    <div className="group cursor-pointer">
+    <div className="group cursor-pointer" onClick={() => navigate(`/peliculas/${pelicula.id}/funciones`)}>
       {/* Póster */}
       <div
         className="w-full aspect-[2/3] rounded-xl overflow-hidden relative shadow-md

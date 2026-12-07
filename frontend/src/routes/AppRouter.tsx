@@ -18,6 +18,9 @@ import FaqPagePublica from '../pages/cliente/FaqPage';
 // ── Páginas públicas ──────────────────────────────────────────
 import PublicLayout      from '../pages/public/PublicLayout';
 import PeliculasPage     from '../pages/public/PeliculasPage';
+import FuncionesPage     from '../pages/public/FuncionesPage';
+import ButacasPage       from '../pages/public/ButacasPage';
+import PagoPage          from '../pages/public/PagoPage';
 import CinesPage         from '../pages/public/CinesPage';
 import PromocionesPage   from '../pages/public/PromocionesPage';
 import SocioPage         from '../pages/public/SocioPage';
@@ -102,7 +105,10 @@ export default function AppRouter() {
 
       {/* ── Páginas públicas con navbar compartido ──────────── */}
       <Route element={<PublicLayout />}>
-        <Route path="/peliculas"   element={<PeliculasPage />} />
+        <Route path="/peliculas"                                        element={<PeliculasPage />} />
+        <Route path="/peliculas/:id/funciones"                          element={<FuncionesPage />} />
+        <Route path="/peliculas/:id/funciones/:funcId/butacas"          element={<ButacasPage />} />
+        <Route path="/peliculas/:id/funciones/:funcId/pago"             element={<PagoPage />} />
         <Route path="/cines"       element={<CinesPage />} />
         <Route path="/promociones" element={<PromocionesPage />} />
         <Route path="/socio"       element={<SocioPage />} />
