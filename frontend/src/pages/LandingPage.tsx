@@ -7,10 +7,12 @@ import { useNavigate } from 'react-router-dom';
 import {
   Search, MapPin, Film, ChevronDown, Star, Ticket,
   Gift, Smartphone, ChevronRight, Facebook, Instagram,
-  Twitter, Youtube, Mail,
+  Twitter, Youtube, Mail, User, HelpCircle, Lock,
 } from 'lucide-react';
 import LogoCineplanet from '../components/layout/LogoCineplanet';
 import DecorativeBanner from '../components/layout/DecorativeBanner';
+import UserMenu from '../components/layout/UserMenu';
+import { useAuth } from '../context/AuthContext';
 
 // ── Datos estáticos ───────────────────────────────────────────
 
@@ -81,9 +83,21 @@ function Selector({ icono, placeholder, opciones, valor, onChange }: SelectorPro
 }
 
 // ── Tarjeta de película ───────────────────────────────────────
-function TarjetaPelicula({ titulo, genero, estreno, color }: typeof PELICULAS_CARTELERA[0]) {
+type PeliculaItem = {
+  titulo: string;
+  genero: string;
+  estreno: boolean;
+  color: string;
+};
+
+interface TarjetaPeliculaProps extends PeliculaItem {
+  puedeComprar: boolean;
+  onComprar: () => void;
+}
+
+function TarjetaPelicula({ titulo, genero, estreno, color, puedeComprar, onComprar }: TarjetaPeliculaProps) {
   return (
-    <div className="group flex-shrink-0 w-40 sm:w-44 cursor-pointer">
+    <div className="group flex-shrink-0 w-40 sm:w-44 cursor-pointer" onClick={onComprar}>
       {/* Póster simulado */}
       <div
         className="w-full h-56 sm:h-60 rounded-2xl mb-2.5 relative overflow-hidden
@@ -107,9 +121,16 @@ function TarjetaPelicula({ titulo, genero, estreno, color }: typeof PELICULAS_CA
         {/* Hover overlay */}
         <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors duration-300
           flex items-end justify-center pb-4 opacity-0 group-hover:opacity-100">
-          <span className="bg-white text-primary text-xs font-bold px-3 py-1.5 rounded-full shadow">
-            Ver funciones
-          </span>
+          {puedeComprar ? (
+            <span className="bg-white text-primary text-xs font-bold px-3 py-1.5 rounded-full shadow">
+              Comprar entrada
+            </span>
+          ) : (
+            <span className="bg-white/90 text-app-muted text-xs font-bold px-3 py-1.5 rounded-full shadow flex items-center gap-1">
+              <Lock size={11} />
+              Ver detalles
+            </span>
+          )}
         </div>
       </div>
       <p className="text-xs font-bold text-app-text leading-tight line-clamp-2 group-hover:text-primary transition-colors">
@@ -123,59 +144,171 @@ function TarjetaPelicula({ titulo, genero, estreno, color }: typeof PELICULAS_CA
 // ── Componente principal ──────────────────────────────────────
 export default function LandingPage() {
   const navigate = useNavigate();
+  const { esCliente, usuario } = useAuth();
   const [pelicula, setPelicula] = useState('');
   const [ciudad,   setCiudad]   = useState('');
   const [cine,     setCine]     = useState('');
   const [dia,      setDia]      = useState('');
 
+  // Modal de acceso restringido
+  const [mostrarModalAcceso, setMostrarModalAcceso] = useState(false);
+
+  const handleClickPelicula = () => {
+    if (esCliente) {
+      // Aquí irá la navegación real a la función/compra
+      navigate('/login'); // placeholder hasta que exista la ruta de compra
+    } else {
+      setMostrarModalAcceso(true);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-white flex flex-col font-sans">
 
       {/* ══════════════════ NAVBAR ══════════════════ */}
-      <header className="sticky top-0 z-50 bg-primary-dark shadow-lg">
+      <header className="sticky top-0 z-50 bg-white shadow-sm border-b border-app-border">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16">
+          <div className="flex items-center justify-between h-16 gap-6">
 
             {/* Logo */}
-            <LogoCineplanet dark size="md" />
+            <LogoCineplanet size="md" />
 
             {/* Nav links — solo desktop */}
-            <nav className="hidden lg:flex items-center gap-6" aria-label="Navegación principal">
-              {['Películas', 'Cines', 'Promociones', 'Socio', 'Dulcería', 'Blog'].map((link) => (
-                <button
-                  key={link}
-                  className="text-white/80 hover:text-accent-yellow text-sm font-semibold
-                    transition-colors py-1 border-b-2 border-transparent hover:border-accent-yellow"
-                >
-                  {link}
-                </button>
-              ))}
+            <nav className="hidden lg:flex items-center gap-5 flex-1" aria-label="Navegación principal">
+              {([
+                { label: 'Películas',   to: '/peliculas' },
+                { label: 'Cines',       to: '/cines' },
+                { label: 'Promociones', to: '/promociones' },
+                { label: 'Socio',       to: '/socio' },
+                { label: 'Dulcería',    to: '/dulceria' },
+                { label: 'Corporativo' },
+                { label: 'Blog' },
+              ] as { label: string; to?: string; href?: string }[]).map(({ label, to, href }) => {
+                if (to) return (
+                  <button
+                    key={label}
+                    onClick={() => navigate(to)}
+                    className="text-app-text hover:text-primary text-sm font-semibold
+                      transition-colors whitespace-nowrap"
+                  >
+                    {label}
+                  </button>
+                );
+                if (href) return (
+                  <a
+                    key={label}
+                    href={href}
+                    className="text-app-text hover:text-primary text-sm font-semibold
+                      transition-colors whitespace-nowrap"
+                  >
+                    {label}
+                  </a>
+                );
+                return (
+                  <span
+                    key={label}
+                    className="text-app-text/50 text-sm font-semibold whitespace-nowrap
+                      cursor-not-allowed"
+                    title="Página en construcción"
+                  >
+                    {label}
+                  </span>
+                );
+              })}
             </nav>
 
             {/* Acciones */}
-            <div className="flex items-center gap-2 sm:gap-3">
+            <div className="flex items-center gap-2">
+              {/* Si hay sesión activa: mostrar UserMenu; si no: botón Únete */}
+              {usuario ? (
+                <UserMenu variante="clara" />
+              ) : (
+                <button
+                  onClick={() => navigate('/login?tab=registro')}
+                  className="flex items-center gap-1.5 bg-accent-crimson hover:bg-red-700
+                    text-white text-xs font-extrabold px-3 py-1.5 rounded-full
+                    transition-colors shadow-sm"
+                >
+                  <User size={14} />
+                  Únete
+                </button>
+              )}
+
+              {/* Búsqueda */}
               <button
-                onClick={() => navigate('/login')}
-                className="hidden sm:flex items-center gap-1.5 text-sm font-bold text-white/80
-                  hover:text-accent-yellow transition-colors"
+                className="w-9 h-9 flex items-center justify-center rounded-full
+                  hover:bg-app-bg transition-colors text-app-muted hover:text-app-text"
+                aria-label="Buscar"
               >
-                Portal Servicios
+                <Search size={18} />
               </button>
+
+              {/* Ayuda — botón rojo con ícono ? — FAQ pública */}
               <button
-                onClick={() => navigate('/login')}
-                className="flex items-center gap-1.5 bg-accent-yellow hover:bg-yellow-400
-                  text-primary-dark text-sm font-extrabold px-4 py-2 rounded-xl
+                onClick={() => navigate('/ayuda')}
+                className="flex items-center gap-1.5 bg-accent-crimson hover:bg-red-700
+                  text-white text-xs font-extrabold px-3 py-1.5 rounded-full
                   transition-colors shadow-sm"
+                aria-label="Ayuda"
               >
-                Únete
+                <HelpCircle size={14} />
+                Ayuda
               </button>
             </div>
           </div>
         </div>
-
-        {/* Franja decorativa */}
-        <DecorativeBanner className="h-1.5" />
       </header>
+
+      {/* Modal de acceso restringido */}
+      {mostrarModalAcceso && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="modal-titulo"
+          onClick={() => setMostrarModalAcceso(false)}
+        >
+          <div
+            className="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 flex flex-col items-center gap-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center">
+              <Lock size={28} className="text-primary" />
+            </div>
+            <div className="text-center">
+              <h3 id="modal-titulo" className="text-lg font-extrabold text-app-text mb-1">
+                Regístrate para comprar
+              </h3>
+              <p className="text-sm text-app-muted leading-relaxed">
+                Solo los clientes registrados pueden seleccionar una película y comprar entradas.
+                Puedes seguir navegando y ver detalles sin cuenta.
+              </p>
+            </div>
+            <div className="flex flex-col sm:flex-row gap-2 w-full">
+              <button
+                onClick={() => { setMostrarModalAcceso(false); navigate('/login?tab=registro'); }}
+                className="flex-1 bg-primary hover:bg-primary-dark text-white font-bold
+                  text-sm px-4 py-2.5 rounded-xl transition-colors"
+              >
+                Crear cuenta
+              </button>
+              <button
+                onClick={() => { setMostrarModalAcceso(false); navigate('/login'); }}
+                className="flex-1 border-2 border-primary text-primary font-bold
+                  text-sm px-4 py-2.5 rounded-xl hover:bg-primary/5 transition-colors"
+              >
+                Iniciar sesión
+              </button>
+            </div>
+            <button
+              onClick={() => setMostrarModalAcceso(false)}
+              className="text-xs text-app-muted hover:text-app-text transition-colors"
+            >
+              Continuar solo viendo
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* ══════════════════ HERO ══════════════════ */}
       <section
@@ -256,7 +389,7 @@ export default function LandingPage() {
       </section>
 
       {/* ══════════════════ CARTELERA ══════════════════ */}
-      <section className="bg-app-bg py-12 sm:py-16">
+      <section id="peliculas" className="bg-app-bg py-12 sm:py-16 scroll-mt-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
           {/* Encabezado con tabs */}
@@ -282,7 +415,12 @@ export default function LandingPage() {
           <div className="flex gap-4 overflow-x-auto pb-4 -mx-4 px-4 sm:-mx-6 sm:px-6
             scrollbar-thin scrollbar-thumb-app-border">
             {PELICULAS_CARTELERA.map((peli) => (
-              <TarjetaPelicula key={peli.titulo} {...peli} />
+              <TarjetaPelicula
+                key={peli.titulo}
+                {...peli}
+                puedeComprar={esCliente}
+                onComprar={handleClickPelicula}
+              />
             ))}
           </div>
 
@@ -299,7 +437,7 @@ export default function LandingPage() {
       </section>
 
       {/* ══════════════════ BANNER SOCIO ══════════════════ */}
-      <section className="bg-primary-dark relative overflow-hidden py-14 sm:py-20">
+      <section id="socio" className="bg-primary-dark relative overflow-hidden py-14 sm:py-20 scroll-mt-16">
         {/* Fondo decorativo */}
         <div className="absolute inset-0 pointer-events-none" aria-hidden="true">
           {ACCENT_COLORS.map((color, i) => (
@@ -348,7 +486,7 @@ export default function LandingPage() {
 
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
             <button
-              onClick={() => navigate('/login')}
+              onClick={() => navigate('/login?tab=registro')}
               className="inline-flex items-center justify-center gap-2 bg-accent-yellow
                 hover:bg-yellow-400 text-primary-dark font-extrabold px-8 py-3.5
                 rounded-xl transition-colors shadow-lg text-sm"
@@ -468,7 +606,12 @@ export default function LandingPage() {
                 {['Centro de Ayuda', 'Contáctanos', 'Boleta Electrónica',
                   'Lista de productos permitidos'].map((l) => (
                   <li key={l}>
-                    <button className="hover:text-accent-yellow transition-colors text-xs">{l}</button>
+                    <button
+                      onClick={l === 'Centro de Ayuda' ? () => navigate('/ayuda') : undefined}
+                      className="hover:text-accent-yellow transition-colors text-xs"
+                    >
+                      {l}
+                    </button>
                   </li>
                 ))}
               </ul>

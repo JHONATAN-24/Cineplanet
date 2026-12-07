@@ -2,7 +2,7 @@
 // LoginPage — Iniciar sesión + Registrarse
 // ============================================================
 import { useEffect, useState, forwardRef, type InputHTMLAttributes } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
@@ -82,7 +82,11 @@ export default function LoginPage() {
   const { login, sesion, cargando, error, limpiarError } = useAuth();
   const { mostrar } = useToast();
   const navigate = useNavigate();
-  const [tab,          setTab]          = useState<Tab>('login');
+  // Permite llegar con ?tab=registro desde el botón "Únete" del landing
+  const [searchParams] = useSearchParams();
+  const [tab,          setTab]          = useState<Tab>(
+    searchParams.get('tab') === 'registro' ? 'registro' : 'login'
+  );
   const [registrando,  setRegistrando]  = useState(false);
   const [errorReg,     setErrorReg]     = useState<string | null>(null);
   // Estado de visibilidad de contraseñas — solo controla type="text/password"
@@ -101,12 +105,13 @@ export default function LoginPage() {
   } = useForm<RegistroValues>({ resolver: zodResolver(registroSchema) });
 
   // Redirigir según rol
+  // Los clientes vuelven al LandingPage; otros roles van a su panel
   useEffect(() => {
     if (!sesion) return;
     const destinos: Record<string, string> = {
-      cliente: '/cliente', responsable_sede: '/sede', administrador: '/admin', empleado: '/empleado',
+      cliente: '/', responsable_sede: '/sede', administrador: '/admin', empleado: '/empleado',
     };
-    navigate(destinos[sesion.usuario.rol] ?? '/cliente', { replace: true });
+    navigate(destinos[sesion.usuario.rol] ?? '/', { replace: true });
   }, [sesion, navigate]);
 
   const onLogin = async (v: LoginValues) => { limpiarError(); await login(v); };

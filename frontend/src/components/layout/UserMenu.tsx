@@ -83,7 +83,8 @@ export default function UserMenu({ variante = 'clara' }: Props) {
     setAbierto(false);
     await logout();
     mostrar('Sesión cerrada correctamente.', 'info');
-    navigate('/login', { replace: true });
+    // Si está en la landing pública, quedarse en ella; si no, ir a login
+    navigate('/', { replace: true });
   };
 
   return (

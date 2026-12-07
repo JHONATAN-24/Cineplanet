@@ -1,7 +1,8 @@
 // ============================================================
 // Enrutador principal
 // ============================================================
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, Link } from 'react-router-dom';
+import { ArrowLeft } from 'lucide-react';
 import RutaProtegida from './RutaProtegida';
 import { useAuth } from '../context/AuthContext';
 
@@ -10,6 +11,36 @@ import LandingPage from '../pages/LandingPage';
 
 // Auth
 import LoginPage from '../pages/auth/LoginPage';
+
+// FAQ pública (envuelta con layout propio)
+import FaqPagePublica from '../pages/cliente/FaqPage';
+
+// ── Páginas públicas ──────────────────────────────────────────
+import PublicLayout      from '../pages/public/PublicLayout';
+import PeliculasPage     from '../pages/public/PeliculasPage';
+import CinesPage         from '../pages/public/CinesPage';
+import PromocionesPage   from '../pages/public/PromocionesPage';
+import SocioPage         from '../pages/public/SocioPage';
+import DulceriaPage      from '../pages/public/DulceriaPage';
+
+// ── Envoltorio para /ayuda ────────────────────────────────────
+function PaginaAyudaPublica() {
+  return (
+    <div className="min-h-screen bg-app-bg flex flex-col">
+      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <Link
+          to="/"
+          className="inline-flex items-center gap-1.5 text-primary font-bold text-sm
+            hover:text-primary-dark transition-colors mb-4"
+        >
+          <ArrowLeft size={16} />
+          Volver al inicio
+        </Link>
+        <FaqPagePublica />
+      </main>
+    </div>
+  );
+}
 
 // ── Cliente ──────────────────────────────────────────────────
 import ClienteLayout        from '../pages/cliente/ClienteLayout';
@@ -51,10 +82,10 @@ export default function AppRouter() {
   const { sesion, cargando } = useAuth();
   if (cargando) return null;
 
-  /** Ruta a la que va un usuario ya autenticado cuando accede a /login o / */
+  /** Ruta a la que va un usuario ya autenticado cuando accede a /login */
   const rutaAutenticado = (): string => {
     if (!sesion) return '/';
-    if (sesion.usuario.rol === 'cliente')          return '/cliente';
+    if (sesion.usuario.rol === 'cliente')          return '/';
     if (sesion.usuario.rol === 'responsable_sede') return '/sede';
     if (sesion.usuario.rol === 'empleado')         return '/empleado';
     return '/admin';
@@ -64,6 +95,18 @@ export default function AppRouter() {
     <Routes>
       {/* Landing pública — punto de entrada por defecto */}
       <Route path="/" element={<LandingPage />} />
+
+      {/* Centro de Ayuda — FAQ pública, no requiere autenticación */}
+      <Route path="/ayuda" element={<PaginaAyudaPublica />} />
+
+      {/* ── Páginas públicas con navbar compartido ──────────── */}
+      <Route element={<PublicLayout />}>
+        <Route path="/peliculas"   element={<PeliculasPage />} />
+        <Route path="/cines"       element={<CinesPage />} />
+        <Route path="/promociones" element={<PromocionesPage />} />
+        <Route path="/socio"       element={<SocioPage />} />
+        <Route path="/dulceria"    element={<DulceriaPage />} />
+      </Route>
 
       {/* Si ya está autenticado y va a /login, redirigir a su panel */}
       <Route
